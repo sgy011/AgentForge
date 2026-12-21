@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="/static/js/csrf-shim.js?v=20261002"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+  <title>电话面试 · AgentForge</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo/agentforge-mark.svg?v=20260321" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.8.8/dist/index.css" />
+  <link rel="stylesheet" href="/static/shell.css" />
+  <link rel="stylesheet" href="/static/css/interview.css?v=20261029a" />
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/element-plus@2.8.8/dist/index.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="/static/vendor/dompurify.min.js?v=20261008"></script>
+  <style>
+    .call-top {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line);
+    }
+    .call-title {
+      margin: 0; flex: 1; min-width: 160px;
+      font-family: var(--font-serif); font-size: 1.28rem; font-weight: 500;
+    }
+    .call-title em { font-style: italic; color: var(--teal); font-weight: 400; }
+    .progress-wrap {
+      display: flex; align-items: center; gap: 10px; min-width: 150px;
+    }
+    .progress-track {
+      flex: 1; height: 6px; border-radius: 99px; background: rgba(21,32,40,.08); overflow: hidden; min-width: 72px;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 99px; background: linear-gradient(90deg, #0a8f7a, #2bb59a);
+      transition: width .35s ease;
+    }
+    .progress-label { font-size: .78rem; font-weight: 650; color: var(--muted); white-space: nowrap; }
+
+    .empty-panel {
+      max-width: 480px; margin: 40px auto; padding: 28px 24px; text-align: center;
+      background: rgba(255,255,255,.94); border: 1px solid var(--line); border-radius: var(--iv-radius);
+    }
+    .empty-panel h2 {
+      margin: 0 0 8px; font-family: var(--font-serif); font-size: 1.3rem; font-weight: 500;
+    }
+    .empty-panel p { margin: 0 0 18px; color: var(--muted); font-size: .94rem; line-height: 1.55; }
+    .empty-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    .call-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, .85fr) minmax(380px, 1.4fr);
+      gap: 14px; align-items: stretch;
+    }
+    @media (max-width: 960px) {
+      .call-grid { grid-template-columns: 1fr; gap: 12px; }
+      .call-panel-media { order: 2; }
+      .call-panel-chat { order: 1; }
+      .chat-panel { min-height: 52vh; }
+      .video-box { aspect-ratio: 16/10; max-height: 42vw; }
+      .call-top { gap: 8px; margin-bottom: 10px; padding-bottom: 10px; }
+      .call-title { font-size: 1.1rem; flex: 1 1 100%; order: -1; }
+      .progress-wrap { flex: 1; min-width: 0; }
+      .composer textarea { min-height: 64px; }
+      .obs-log { max-height: 72px; }
+    }
+    @media (max-width: 560px) {
+      .shell-page.iv-page { padding-left: 12px; padding-right: 12px; }
+      .call-grid { gap: 10px; }
+      .video-box { max-height: 36vw; min-height: 140px; }
+      .media-row, .toggle-row, .composer-actions { gap: 6px; }
+      .iv-btn { min-height: 38px; padding: 8px 12px; font-size: .86rem; }
+    }
+
+    .call-panel { padding: 0; height: auto; min-height: 0; }
+    .call-panel .iv-panel-bd { gap: 0; }
+
+    .video-box {
+      position: relative; background: #0b1f1c; border-radius: var(--iv-radius); overflow: hidden;
+      aspect-ratio: 4/3; border: 1px solid rgba(21,32,40,.12);
+    }
+    .video-box video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .video-box .overlay {
+      position: absolute; left: 10px; bottom: 10px; color: #fff; font-size: 12px;
+      background: rgba(0,0,0,.5); padding: 5px 9px; border-radius: 8px;
+    }
+    .video-box .live-dot {
+      position: absolute; top: 10px; right: 10px;
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 8px; border-radius: 8px; background: rgba(196,86,86,.9);
+      color: #fff; font-size: 11px; font-weight: 700;
+    }
+    .video-box .live-dot::before {
+      content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff;
+      animation: iv-blink 1s ease infinite;
+    }
+
+    .media-row, .toggle-row {
+      display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center;
+    }
+    .toggle-row { gap: 14px; margin-top: 10px; }
+    .obs-log {
+      max-height: 110px; overflow: auto; border: 1px dashed rgba(10,143,122,.3);
+      border-radius: var(--iv-radius-sm); padding: 10px; background: var(--teal-wash);
+      font-size: 12.5px; color: var(--ink-soft); margin-top: 12px; line-height: 1.45;
+    }
+
+    .chat-panel { min-height: calc(100vh - 140px); }
+    @media (max-width: 960px) { .chat-panel { min-height: 60vh; } }
+
+    .log {
+      flex: 1; min-height: 240px; overflow: auto;
+      border: 1px solid var(--line); border-radius: var(--iv-radius); padding: 14px 14px 8px;
+      background: radial-gradient(70% 50% at 100% 0%, rgba(10,143,122,.07), transparent 55%), #fff;
+      margin: 0 0 12px;
+    }
+    .log-empty {
+      padding: 36px 16px; text-align: center; color: var(--muted); font-size: .9rem;
+    }
+    .line { margin-bottom: 14px; max-width: 92%; }
+    .line.is-user { margin-left: auto; }
+    .role {
+      font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 650;
+    }
+    .line.is-user .role { text-align: right; }
+    .bubble {
+      padding: 11px 14px; border-radius: var(--iv-radius); white-space: pre-wrap;
+      background: #eef3f5; font-size: 15px; line-height: 1.65; color: var(--ink);
+      border: 1px solid rgba(21,32,40,.06);
+    }
+    .line.is-user .bubble {
+      background: rgba(10,143,122,.14);
+      border-color: rgba(10,143,122,.22);
+      border-radius: 14px 14px 4px 14px;
+    }
+    .line.is-ai .bubble { border-radius: 14px 14px 14px 4px; }
+
+    .composer {
+      border: 1.5px solid rgba(10,143,122,.28);
+      border-radius: var(--iv-radius); background: #fff; padding: 12px;
+    }
+    .composer textarea {
+      width: 100%; box-sizing: border-box; border: none; outline: none; resize: vertical;
+      min-height: 80px; font: inherit; font-size: 15px; line-height: 1.55;
+      color: var(--ink); background: transparent;
+    }
+    .composer textarea:disabled { opacity: .55; }
+    .composer-actions {
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+      margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line);
+    }
+    .composer-actions .iv-btn--push { margin-left: auto; }
+
+    .report-box {
+      margin-top: 14px; padding: 16px 18px; border: 1px solid var(--line);
+      border-radius: var(--iv-radius); background: #fff; font-size: 15px; line-height: 1.7;
+      max-height: 45vh; overflow: auto;
+    }
+    .report-box h3 {
+      margin: 0 0 12px; font-family: var(--font-serif); font-size: 1.15rem; font-weight: 500;
+    }
+    canvas.snap { display: none; }
+  </style>
+</head>
+<body class="shell">
+<svg xmlns="http://www.w3.org/2000/svg" class="iv-svg-sprite" aria-hidden="true">
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-2-6-8-2z"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l12 7-12 7V5z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3"/><path d="M18 4v5h-5M6 20v-5h5"/></symbol>
+</svg>
+
+<div id="app" class="shell-page iv-page">
+  <div class="call-top">
+    <a class="iv-back" href="/analyze?mode=interview&v=20261021c">
+      <svg class="iv-ico" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+      准备页
+    </a>
+    <h1 class="call-title">{{ mode==='defense'?'电话<em>答辩</em>':'电话<em>面试</em>' }}</h1>
+    <div class="progress-wrap" v-if="ready && questions.length">
+      <div class="progress-track">
+        <div class="progress-fill" :style="{ width: progressPct + '%' }"></div>
+      </div>
+      <span class="progress-label">{{ Math.min(qIndex+1, questions.length) }}/{{ questions.length }}</span>
+    </div>
+    <span class="iv-pill" :class="statusClass">{{ status }}</span>
+  </div>
+
+  <div v-if="!ready" class="empty-panel">
+    <h2>尚未检测到题目</h2>
+    <p>请先到「智能面试与答辩」上传材料并生成题目，再进入本页。</p>
+    <div class="empty-actions">
+      <button type="button" class="iv-btn iv-btn--primary" @click="location.href='/analyze?mode=interview&v=20261021c'">
+        去生成题目
+      </button>
+      <button type="button" class="iv-btn iv-btn--ghost" @click="reloadSess">
+        <svg class="iv-ico" aria-hidden="true"><use href="#i-refresh"/></svg>
+        重新读取
+      </button>
+    </div>
+  </div>
+
+  <div v-else class="call-grid">
+    <section class="iv-panel call-panel call-panel-media">
+      <div class="iv-panel-hd-row">
+        <h2>画面与设备</h2>
+        <span class="iv-pill">{{ questions.length }} 道题</span>
+      </div>
+      <div class="iv-panel-bd">
+        <div class="video-box">
+          <video ref="videoEl" autoplay muted></video>
+          <div class="live-dot" v-if="mediaOn && started && !ended">LIVE</div>
+          <div class="overlay" v-if="mediaStatus">{{ mediaStatus }}</div>
+        </div>
+        <canvas ref="canvasEl" class="snap"></canvas>
+        <div class="media-row">
+          <button type="button" class="iv-btn iv-btn--primary" :disabled="mediaOn" @click="startMedia">
+            <svg class="iv-ico" aria-hidden="true"><use href="#i-cam"/></svg>
+            开启摄像头
+          </button>
+          <button type="button" class="iv-btn iv-btn--ghost" :disabled="!mediaOn" @click="stopMedia">关闭</button>
+        </div>
+        <div class="toggle-row">
+          <el-switch v-model="ttsOn" active-text="自动朗读" />
+          <el-switch v-model="obsOn" active-text="过程观察" @change="onObsToggle" />
+        </div>
+        <div class="obs-log">
+          <div><strong>过程观察</strong>（{{ observations.length }}）</div>
+          <div v-if="!obsOn" class="iv-hint">默认关闭。开启后将尝试视觉分析仪态；失败时会标明「占位·未做视觉分析」，仪态分按中性处理。</div>
+          <div v-else-if="!observations.length" class="iv-hint">请先开启摄像头；观察结果约每 18 秒更新一次。</div>
+          <div v-for="(o,i) in observations.slice().reverse()" :key="i" :class="{ 'is-ph': o && o.placeholder }">
+            · {{ typeof o === 'string' ? o : (o.text || o) }}
+          </div>
+        </div>
+        <p class="iv-hint iv-hint--mt10">
+          建议 Chrome / Edge。摄像头/麦克风仅在 <strong>HTTPS</strong> 或本机 localhost 可用；当前若为普通 HTTP，请直接文字作答，不影响面试流程。
+        </p>
+      </div>
+    </section>
+
+    <section class="iv-panel call-panel call-panel-chat chat-panel">
+      <div class="iv-panel-hd-row">
+        <h2>会话</h2>
+        <div class="media-row media-row--flush">
+          <button v-if="!started" type="button" class="iv-btn iv-btn--accent" :disabled="busy" @click="begin">
+            <svg class="iv-ico" aria-hidden="true"><use href="#i-play"/></svg>
+            {{ mode==='defense'?'开始答辩':'开始面试' }}
+          </button>
+          <button v-if="started && !ended" type="button" class="iv-btn iv-btn--danger" :disabled="finishBusy" @click="finish">
+            <svg class="iv-ico" aria-hidden="true"><use href="#i-stop"/></svg>
+            结束并评分
+          </button>
+        </div>
+      </div>
+
+      <div class="iv-panel-bd">
+        <div class="log" ref="logEl">
+          <div v-if="!dialogue.length" class="log-empty">
+            点击「{{ mode==='defense'?'开始答辩':'开始面试' }}」后，{{ mode==='defense'?'评委':'面试官' }}将提出第一题。
+          </div>
+          <div v-for="(line,i) in dialogue" :key="i" class="line" :class="line.role==='user'?'is-user':'is-ai'">
+            <div class="role">{{ line.role==='user'?'我':(mode==='defense'?'评委':'面试官') }}</div>
+            <div class="bubble">{{ line.content }}</div>
+          </div>
+        </div>
+
+        <div class="composer">
+          <textarea
+            v-model="input"
+            :disabled="!started || ended || turnBusy"
+            rows="3"
+            placeholder="输入回答，或点「语音输入」听写"
+            @keydown.ctrl.enter.exact.prevent="send"
+          ></textarea>
+          <div class="composer-actions">
+            <button
+              type="button"
+              class="iv-btn"
+              :class="listening ? 'iv-btn--listen' : 'iv-btn--ghost'"
+              :disabled="!started || ended || turnBusy"
+              @click="toggleListen"
+            >
+              <svg class="iv-ico" aria-hidden="true"><use href="#i-mic"/></svg>
+              {{ listening ? '停止语音' : '语音输入' }}
+            </button>
+            <button
+              type="button"
+              class="iv-btn iv-btn--primary iv-btn--push"
+              :disabled="!input.trim() || !started || ended || turnBusy"
+              @click="send"
+            >
+              <svg class="iv-ico" aria-hidden="true"><use href="#i-send"/></svg>
+              {{ turnBusy ? '发送中…' : '发送' }}
+            </button>
+          </div>
+          <p class="iv-hint iv-hint--mt8">Ctrl+Enter 发送 · 开启「自动朗读」后题目会语音播报</p>
+        </div>
+
+        <div v-if="report" class="report-box">
+          <h3>
+            评分报告
+            <button type="button" class="iv-btn iv-btn--ghost" style="margin-left:8px;padding:4px 10px;font-size:12px"
+              :disabled="exportBusy" @click="exportReport">
+              {{ exportBusy ? '导出中…' : '导出 Word' }}
+            </button>
+          </h3>
+          <div class="md-body" v-html="md(report)"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+const { createApp, ref, computed, nextTick, onMounted, onBeforeUnmount } = Vue;
+const SSKEY_BASE = 'agent_iv_session';
+createApp({
+  setup() {
+    const videoEl = ref(null), canvasEl = ref(null), logEl = ref(null);
+    const mode = ref('interview'), questions = ref([]), dialogue = ref([]);
+    const qIndex = ref(0), follow = ref({}), ready = ref(false);
+    const started = ref(false), ended = ref(false), busy = ref(false), turnBusy = ref(false), finishBusy = ref(false);
+    const input = ref(''), status = ref('准备就绪'), report = ref('');
+    const mediaOn = ref(false), mediaStatus = ref(''), stream = ref(null);
+    const ttsOn = ref(true), obsOn = ref(false), listening = ref(false);
+    const observations = ref([]);
+    const exportBusy = ref(false);
+    const reportId = ref('');
+    let recog = null, obsTimer = null;
+    let SSKEY = SSKEY_BASE;
+
+    const md = (s) => {
+      const raw = window.marked ? marked.parse(s || '') : (s || '');
+      return window.DOMPurify ? DOMPurify.sanitize(raw) : raw;
+    };
+    const progressPct = computed(() => {
+      const n = questions.value.length || 1;
+      const cur = ended.value ? n : Math.min(qIndex.value + 1, n);
+      return Math.round((cur / n) * 100);
+    });
+    const statusClass = computed(() => {
+      if (ended.value) return 'is-end';
+      if (listening.value) return 'is-live';
+      if (!started.value) return 'is-warn';
+      return '';
+    });
+
+    async function scrollLog() {
+      await nextTick();
+      if (logEl.value) logEl.value.scrollTop = logEl.value.scrollHeight;
+    }
+
+    function applySess(s) {
+      questions.value = s.questions;
+      mode.value = s.mode || 'interview';
+      dialogue.value = s.dialogue || [];
+      qIndex.value = s.question_index || 0;
+      follow.value = s.follow_up_counts || {};
+      if (s.session_id) sessionId.value = s.session_id;
+      if (s.quiz_id) quizId.value = s.quiz_id;
+      else if ((s.mode || mode.value) === 'defense') quizId.value = 'interview_defense_v1';
+      ready.value = true;
+    }
+    const sessionId = Vue.ref('');
+    const quizId = Vue.ref('interview_basics_v1');
+    function sessPayload() {
+      return {
+        session_id: sessionId.value || undefined,
+        quiz_id: quizId.value || undefined,
+        mode: mode.value, questions: questions.value, dialogue: dialogue.value,
+        question_index: qIndex.value, follow_up_counts: follow.value
+      };
+    }
+    async function reloadSess() {
+      try {
+        const s = JSON.parse(sessionStorage.getItem(SSKEY)||'null');
+        if (s && Array.isArray(s.questions) && s.questions.length) {
+          applySess(s);
+          ElementPlus.ElMessage.success('已读取 '+s.questions.length+' 道题目');
+          return;
+        }
+      } catch(_){}
+      try {
+        const j = await fetch('/api/ai-analysis/interview/session', { credentials:'include' }).then(x=>x.json());
+        const s = j && j.session;
+        if (s && Array.isArray(s.questions) && s.questions.length) {
+          applySess(s);
+          try { sessionStorage.setItem(SSKEY, JSON.stringify(sessPayload())); } catch(_){}
+          ElementPlus.ElMessage.success('已从账号恢复 '+s.questions.length+' 道题目');
+          return;
+        }
+      } catch(_){}
+      ready.value = false;
+      ElementPlus.ElMessage.warning('本地没有题目，请回准备页生成');
+    }
+    let _saveTimer = null;
+    function saveSess() {
+      const payload = sessPayload();
+      try { sessionStorage.setItem(SSKEY, JSON.stringify(payload)); } catch(_){}
+      if (!questions.value.length) return;
+      if (_saveTimer) clearTimeout(_saveTimer);
+      _saveTimer = setTimeout(() => {
+        fetch('/api/ai-analysis/interview/session', {
+          method:'PUT', credentials:'include',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(payload),
+        }).catch(()=>{});
+      }, 400);
+    }
+    async function clearServerSess() {
+      try {
+        await fetch('/api/ai-analysis/interview/session', { method:'DELETE', credentials:'include' });
+      } catch(_){}
+      try { sessionStorage.removeItem(SSKEY); } catch(_){}
+    }
+    function speak(text) {
+      if (!window.speechSynthesis) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(text||'').slice(0,800));
+        u.lang = 'zh-CN';
+        window.speechSynthesis.speak(u);
+      } catch(_){}
+    }
+    function mediaUnavailableReason() {
+      const secure = !!(window.isSecureContext || location.protocol === 'https:' ||
+        location.hostname === 'localhost' || location.hostname === '127.0.0.1');
+      if (!secure) {
+        return '当前为 HTTP 非安全上下文，浏览器禁用摄像头/麦克风。请改用 HTTPS，或直接文字作答。';
+      }
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        return '当前浏览器不支持媒体设备 API，请换 Chrome / Edge，或直接文字作答。';
+      }
+      return '';
+    }
+    async function startMedia() {
+      const why = mediaUnavailableReason();
+      if (why) {
+        mediaStatus.value = '文字模式（无摄像头）';
+        ElementPlus.ElMessage.warning(why);
+        return false;
+      }
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ video:true, audio:true });
+        stream.value = s;
+        if (videoEl.value) {
+          // playsinline 用 JS 设置：iOS 需要，Firefox 不识别属性（避免 Edge Tools 误报）
+          try {
+            videoEl.value.setAttribute('playsinline', '');
+            videoEl.value.setAttribute('webkit-playsinline', '');
+            videoEl.value.playsInline = true;
+          } catch (_) {}
+          videoEl.value.srcObject = s;
+          await videoEl.value.play().catch(()=>{});
+        }
+        mediaOn.value = true;
+        mediaStatus.value = '摄像头 / 麦克风已开启';
+        if (obsOn.value) startObs();
+        return true;
+      } catch(e) {
+        mediaStatus.value = '文字模式（媒体权限不可用）';
+        ElementPlus.ElMessage.warning('未开启摄像头/麦克风，可继续文字作答：'+(e.message||e.name||''));
+        return false;
+      }
+    }
+    function stopMedia() {
+      stopObs();
+      if (stream.value) stream.value.getTracks().forEach(t=>t.stop());
+      stream.value = null;
+      if (videoEl.value) videoEl.value.srcObject = null;
+      mediaOn.value = false;
+      mediaStatus.value = '';
+      stopListen();
+    }
+    function onObsToggle(v){ if(v && mediaOn.value) startObs(); else if(!v) stopObs(); }
+    function startObs() {
+      stopObs();
+      obsTimer = setInterval(captureObs, 18000);
+      setTimeout(captureObs, 1500);
+    }
+    function stopObs() { if (obsTimer) { clearInterval(obsTimer); obsTimer=null; } }
+    async function captureObs() {
+      if (!obsOn.value || !mediaOn.value || !videoEl.value || !canvasEl.value) return;
+      try {
+        const v = videoEl.value, c = canvasEl.value;
+        const w = Math.min(640, v.videoWidth||640), h = Math.min(480, v.videoHeight||480);
+        if (!w || !h) return;
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(v, 0, 0, w, h);
+        const dataUrl = c.toDataURL('image/jpeg', 0.5);
+        const j = await fetch('/api/ai-analysis/interview/observation', {
+          method:'POST', credentials:'include', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ image_base64: dataUrl, mime:'image/jpeg' })
+        }).then(x=>x.json());
+        if (j.success && j.observation) {
+          const ob = typeof j.observation === 'object'
+            ? { ...j.observation, placeholder: !!(j.placeholder || j.observation.placeholder) }
+            : { text: String(j.observation), placeholder: !!j.placeholder };
+          observations.value.push(ob);
+          if (observations.value.length > 40) observations.value = observations.value.slice(-40);
+        }
+      } catch(_){}
+    }
+    function toggleListen() { listening.value ? stopListen() : startListen(); }
+    function startListen() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return ElementPlus.ElMessage.warning('当前浏览器不支持语音识别，请手打作答');
+      stopListen();
+      recog = new SR();
+      recog.lang = 'zh-CN';
+      recog.continuous = true;
+      recog.interimResults = true;
+      let finalBuf = input.value;
+      recog.onresult = (ev) => {
+        let interim = '';
+        for (let i=ev.resultIndex; i<ev.results.length; i++) {
+          const t = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) finalBuf += t;
+          else interim += t;
+        }
+        input.value = (finalBuf + interim).trim();
+      };
+      recog.onerror = () => { listening.value=false; };
+      recog.onend = () => { listening.value=false; };
+      try { recog.start(); listening.value=true; } catch(e){ ElementPlus.ElMessage.error('语音识别启动失败'); }
+    }
+    function stopListen() {
+      try { if (recog) recog.stop(); } catch(_){}
+      recog = null; listening.value = false;
+    }
+    async function requestTurn(userMessage) {
+      turnBusy.value = true;
+      status.value = userMessage === '__START__' ? '开场中…' : '面试官思考中…';
+      try {
+        const j = await fetch('/api/ai-analysis/interview/turn', {
+          method:'POST', credentials:'include', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            mode: mode.value, questions: questions.value, dialogue: dialogue.value,
+            user_message: userMessage, question_index: qIndex.value, follow_up_counts: follow.value,
+          })
+        }).then(x=>x.json());
+        if (!j.success) throw new Error(j.error||'对话失败');
+        const amsg = (j.assistant_message || '').trim();
+        if (amsg) {
+          dialogue.value.push({ role:'assistant', content:amsg, is_follow_up:!!j.is_follow_up });
+          if (ttsOn.value) speak(amsg);
+          await scrollLog();
+        } else {
+          ElementPlus.ElMessage.warning('本轮未返回有效追问/下一题，请再发一句「请继续」');
+        }
+        if (typeof j.question_index==='number') qIndex.value=j.question_index;
+        if (j.follow_up_counts) follow.value=j.follow_up_counts;
+        if (j.action==='follow_up') status.value = '请回答追问';
+        else if (j.action==='next_question') status.value = `请作答（第 ${qIndex.value+1}/${questions.value.length} 题）`;
+        else if (j.action==='end') status.value = '已结束，可查看评分';
+        else status.value = '请作答';
+        saveSess();
+        if (j.action==='end') await finish(false);
+      } catch(e) {
+        ElementPlus.ElMessage.error(e.message||'失败');
+        status.value = '请重试发送';
+      } finally { turnBusy.value=false; }
+    }
+    async function begin() {
+      busy.value = true;
+      try {
+        // 媒体失败不阻断开场：HTTP 环境常见无 getUserMedia，改为纯文字面试
+        if (!mediaOn.value) {
+          try { await startMedia(); } catch (_) {}
+        }
+        started.value=true; ended.value=false; report.value='';
+        dialogue.value=[]; qIndex.value=0; follow.value={}; observations.value=[];
+        status.value='开场中…';
+        await requestTurn('__START__');
+      } finally { busy.value = false; }
+    }
+    async function send() {
+      const msg = input.value.trim(); if (!msg || turnBusy.value || ended.value || !started.value) return;
+      stopListen();
+      dialogue.value.push({ role:'user', content:msg });
+      input.value=''; saveSess();
+      await scrollLog();
+      await requestTurn(msg);
+    }
+    async function finish(confirmFirst=true) {
+      if (confirmFirst) {
+        try { await ElementPlus.ElMessageBox.confirm('确定结束并生成评分报告？','结束并评分',{type:'warning'}); }
+        catch(_){ return; }
+      }
+      ended.value=true; finishBusy.value=true; status.value='正在生成评分报告…';
+      stopListen(); stopObs();
+      try {
+        const transcript = dialogue.value.map(x=>`${x.role}: ${x.content}`).join('\n');
+        const j = await fetch('/api/ai-analysis/interview/finish', {
+          method:'POST', credentials:'include', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            mode: mode.value, questions: questions.value, transcript,
+            dialogue: dialogue.value, observations: observations.value
+          })
+        }).then(x=>x.json());
+        if (!j.success && !j.ok) throw new Error(j.error||'报告失败');
+        const mdText = (j.report_md||'').trim();
+        if (!mdText) throw new Error('评分报告为空，请重试');
+        if (mdText.includes('用户要求我作为') || (mdText.startsWith('## 面试题') && mdText.includes('生成'))) {
+          throw new Error('返回内容不是评分报告，请再点一次「结束并评分」');
+        }
+        report.value = mdText;
+        reportId.value = j.report_id || '';
+        status.value = '评分报告已生成';
+        ElementPlus.ElMessage.success('评分报告已生成');
+        await clearServerSess();
+        await scrollLog();
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'失败'); }
+      finally { finishBusy.value=false; }
+    }
+    async function exportReport() {
+      if (!report.value || exportBusy.value) return;
+      exportBusy.value = true;
+      try {
+        const j = await fetch('/api/ai-analysis/interview/export', {
+          method: 'POST', credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            report_md: report.value,
+            report_id: reportId.value || undefined,
+            mode: mode.value,
+          }),
+        }).then((x) => x.json());
+        if (!j.success && !j.ok) throw new Error(j.error || '导出失败');
+        ElementPlus.ElMessage.success(j.message || '已导出 Word');
+        if (j.url) location.assign(j.url);
+      } catch (e) {
+        ElementPlus.ElMessage.error((e && e.message) || '导出失败');
+      } finally {
+        exportBusy.value = false;
+      }
+    }
+
+    onMounted(async ()=>{
+      try {
+        const me = await fetch('/api/auth/me', { credentials:'include' }).then(x=>x.json());
+        const uid = me.user_id != null ? me.user_id : (me.user && me.user.user_id);
+        if (uid != null) SSKEY = SSKEY_BASE + ':u' + uid;
+      } catch(_){}
+      reloadSess();
+    });
+    onBeforeUnmount(()=>{ stopMedia(); stopListen(); if (window.speechSynthesis) window.speechSynthesis.cancel(); });
+
+    return {
+      videoEl, canvasEl, logEl, mode, ready, questions, started, ended, busy, turnBusy, finishBusy,
+      dialogue, input, status, report, mediaOn, mediaStatus, ttsOn, obsOn, listening, observations,
+      qIndex, progressPct, statusClass, exportBusy, exportReport,
+      md, startMedia, stopMedia, onObsToggle, toggleListen, begin, send, finish, reloadSess, location
+    };
+  }
+}).use(ElementPlus).mount('#app');
+</script>
+</body>
+</html>

@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="/static/js/csrf-shim.js?v=20261002"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+  <title>智能面试与答辩 · AgentForge</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo/agentforge-mark.svg?v=20260321" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.8.8/dist/index.css" />
+  <link rel="stylesheet" href="/static/shell.css" />
+  <link rel="stylesheet" href="/static/css/interview.css?v=20261029a" />
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/element-plus@2.8.8/dist/index.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="/static/vendor/dompurify.min.js?v=20261008"></script>
+  <style>
+    .iv-hero {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      gap: 16px 28px; flex-wrap: wrap; margin: 0 0 14px;
+    }
+    .iv-hero-copy { flex: 1 1 280px; min-width: 0; }
+    .iv-hero h1 {
+      margin: 0; font-family: var(--font-serif);
+      font-size: clamp(1.7rem, 2.6vw, 2.1rem); font-weight: 500;
+      letter-spacing: -.03em; line-height: 1.15;
+    }
+    .iv-hero h1 em { font-style: italic; color: var(--teal); font-weight: 400; }
+    .iv-hero p {
+      margin: 6px 0 0; color: var(--muted); font-size: .94rem; line-height: 1.5; max-width: 42em;
+    }
+
+    .iv-rail {
+      display: grid; grid-template-columns: repeat(3, minmax(84px, 1fr));
+      margin: 0; flex: 0 1 320px; min-width: 240px;
+      list-style: none; padding: 0;
+    }
+    .iv-rail li {
+      position: relative; display: flex; flex-direction: column; gap: 7px;
+    }
+    .iv-rail li:not(:last-child)::after {
+      content: ""; position: absolute; top: 12px; left: 26px; right: -2px;
+      height: 2px; background: var(--line-strong);
+    }
+    .iv-rail li.done:not(:last-child)::after,
+    .iv-rail li.on:not(:last-child)::after { background: rgba(10,143,122,.35); }
+    .iv-rail .dot {
+      width: 26px; height: 26px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: .72rem; font-weight: 700;
+      color: var(--muted); background: #fff; border: 2px solid var(--line-strong);
+      position: relative; z-index: 1;
+      transition: background .2s, border-color .2s, color .2s;
+    }
+    .iv-rail li.on .dot { color: #fff; background: var(--teal); border-color: var(--teal); }
+    .iv-rail li.done .dot {
+      color: var(--teal-deep); background: var(--teal-wash); border-color: rgba(10,143,122,.4);
+    }
+    .iv-rail .lab { font-size: .78rem; font-weight: 650; color: var(--muted); }
+    .iv-rail li.on .lab { color: var(--ink); }
+
+    .iv-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, .9fr);
+      gap: 14px; align-items: stretch;
+    }
+    @media (max-width: 900px) {
+      .iv-grid { grid-template-columns: 1fr; }
+      .panel-side { order: 2; }
+      .iv-hero { align-items: flex-start; }
+    }
+
+    .form-stack { display: flex; flex-direction: column; gap: 13px; flex: 1; }
+    .ctrl-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .ctrl-row-2 { grid-template-columns: 1fr; } }
+    .ctrl-block { display: flex; flex-direction: column; gap: 7px; }
+    .ctrl-block.grow { flex: 1 1 auto; min-height: 0; }
+    .ctrl-block.grow .iv-field { flex: 1; min-height: 88px; }
+
+    .drop {
+      position: relative;
+      border: 1.5px dashed rgba(10,143,122,.35);
+      border-radius: var(--iv-radius);
+      background: radial-gradient(240px 80px at 16% 0%, rgba(10,143,122,.08), transparent 70%), #fff;
+      padding: 14px 14px; text-align: center; cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .drop:hover, .drop.is-drag { border-color: var(--teal); background: #fff; }
+    .drop.has-file {
+      border-style: solid; border-color: rgba(10,143,122,.28);
+      text-align: left; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 12px 14px;
+    }
+    .drop input[type=file] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+    }
+    .drop-ico {
+      width: 36px; height: 36px; margin: 0 auto 8px;
+      border-radius: 10px; background: var(--teal-wash); color: var(--teal-deep);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .drop.has-file .drop-ico { margin: 0; }
+    .drop-title { margin: 0; font-size: .92rem; font-weight: 650; color: var(--ink); }
+    .drop-hint { margin: 4px 0 0; font-size: .8rem; color: var(--muted); }
+    .drop.has-file .drop-title { word-break: break-all; }
+    .drop-clear {
+      appearance: none; border: none; background: none; cursor: pointer;
+      font: inherit; font-size: .82rem; font-weight: 600; color: var(--muted);
+      margin-left: auto; padding: 4px 6px; position: relative; z-index: 2;
+    }
+    .drop-clear:hover { color: #b42318; }
+
+    .ok-banner {
+      margin: 0; padding: 10px 12px; border-radius: var(--iv-radius-sm);
+      background: rgba(10,143,122,.1); color: #067a68;
+      font-weight: 600; font-size: .88rem;
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    .actions {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+      margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line);
+    }
+
+    .panel-side .iv-panel-bd { padding: 6px 0 0; }
+    .hist-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
+    .hist-fill {
+      flex: 0 0 auto; padding: 12px 16px 14px; border-top: 1px solid var(--line);
+      background: #f7faf9;
+    }
+    .hist-fill .tip-k {
+      margin: 0 0 4px; font-size: .68rem; font-weight: 700;
+      letter-spacing: .06em; text-transform: uppercase; color: var(--teal-deep);
+    }
+    .hist-fill .tip-t { margin: 0; font-size: .8rem; line-height: 1.5; color: var(--ink-soft); }
+    .hist-fill .tip-t + .tip-t { margin-top: 4px; color: var(--muted); font-size: .76rem; }
+    .side-empty {
+      padding: 20px 16px; color: var(--muted); font-size: .84rem; line-height: 1.55;
+    }
+    .side-empty b {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 6px; color: var(--ink-soft); font-weight: 650; font-size: .9rem;
+    }
+
+    .hist-item {
+      display: grid; grid-template-columns: minmax(0, 1fr) 2.6em auto;
+      column-gap: 8px; align-items: center; width: 100%; text-align: left;
+      appearance: none; border: none; border-bottom: 1px solid var(--line);
+      background: transparent; cursor: pointer;
+      padding: 11px 12px 11px 16px; min-height: 54px; box-sizing: border-box;
+      font: inherit; transition: background .15s;
+    }
+    .hist-item:last-child { border-bottom: none; }
+    .hist-item:hover, .hist-item.is-on { background: rgba(10,143,122,.06); }
+    .hist-main { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .hist-item .t {
+      font-weight: 600; color: var(--ink); line-height: 1.3;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .hist-item .when {
+      font-size: .74rem; color: var(--muted); line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+    .hist-tag {
+      justify-self: end; width: 2.6em; box-sizing: border-box; text-align: center;
+      font-size: .68rem; font-weight: 700; line-height: 1;
+      color: var(--teal-deep); background: var(--teal-wash);
+      padding: 5px 0; border-radius: 6px;
+    }
+    .hist-del {
+      appearance: none; border: none; background: transparent; cursor: pointer;
+      width: 28px; height: 28px; border-radius: 6px; color: #8a8a8a;
+      font-size: 16px; line-height: 1; padding: 0;
+      flex: 0 0 auto;
+    }
+    .hist-del:hover { background: rgba(180, 35, 24, 0.12); color: #b42318; }
+
+    .below { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+    .q-preview, .report-box {
+      background: rgba(255,255,255,.94); border: 1px solid var(--line);
+      border-radius: var(--iv-radius); padding: 16px 18px;
+    }
+    .q-preview h3, .report-box h3 {
+      margin: 0 0 12px; font-size: .95rem; font-weight: 650;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .q-preview h3 span { font-size: .76rem; font-weight: 600; color: var(--muted); }
+    .q-list { display: flex; flex-direction: column; gap: 7px; }
+    .q-item {
+      display: grid; grid-template-columns: 34px 1fr; gap: 8px; align-items: start;
+      padding: 10px 12px; border-radius: var(--iv-radius-sm);
+      background: #f6f9f8; border: 1px solid rgba(21,32,40,.05);
+      font-size: .9rem; line-height: 1.5;
+    }
+    .q-item b { color: var(--teal-deep); font-size: .74rem; font-weight: 700; padding-top: 2px; }
+    .report-box { max-height: 460px; overflow: auto; }
+    .report-box h3 { font-family: var(--font-serif); font-weight: 500; font-size: 1.15rem; }
+    .report-close {
+      margin-left: auto; appearance: none; border: none; background: none;
+      cursor: pointer; font: inherit; font-size: .82rem; font-weight: 600; color: var(--muted);
+    }
+    .report-close:hover { color: var(--ink); }
+  </style>
+</head>
+<body class="shell">
+<svg xmlns="http://www.w3.org/2000/svg" class="iv-svg-sprite" aria-hidden="true">
+  <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V5"/><path d="M8 9l4-4 4 4"/><path d="M4 19h16"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a1 1 0 00-1 1v16a1 1 0 001 1h10a1 1 0 001-1V8z"/><path d="M14 3v5h5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+</svg>
+
+<div id="app" class="shell-page iv-page">
+  <div class="iv-top">
+    <a class="iv-brand" href="/">
+      <img src="/static/logo/agentforge-mark.png?v=20260321" alt="" />
+      <span class="name">AgentForge</span>
+      <span class="tag">面试</span>
+    </a>
+    <a class="iv-back" href="/">
+      <svg class="iv-ico" aria-hidden="true"><use href="#i-arrow-left"/></svg>
+      返回业务对话
+    </a>
+  </div>
+
+  <section class="iv-hero iv-fade">
+    <div class="iv-hero-copy">
+      <h1>智能<em>面试</em>与答辩</h1>
+      <p>上传材料生成题目，进入实时语音会话，结束后自动出复盘报告。</p>
+    </div>
+    <ol class="iv-rail" aria-label="流程步骤">
+      <li :class="stepClass(1)"><span class="dot">1</span><span class="lab">准备材料</span></li>
+      <li :class="stepClass(2)"><span class="dot">2</span><span class="lab">生成题目</span></li>
+      <li :class="stepClass(3)"><span class="dot">3</span><span class="lab">开始会话</span></li>
+    </ol>
+  </section>
+
+  <div class="iv-grid iv-fade">
+    <section class="iv-panel">
+      <h2 class="iv-panel-hd">配置<strong>材料与题量</strong></h2>
+      <div class="iv-panel-bd">
+        <div class="form-stack">
+          <div class="ctrl-row-2">
+            <div class="ctrl-block">
+              <div class="iv-label">类型</div>
+              <div class="iv-seg" role="group">
+                <button type="button" :class="{ 'is-on': ivMode==='interview' }" @click="setMode('interview')">模拟面试</button>
+                <button type="button" :class="{ 'is-on': ivMode==='defense' }" @click="setMode('defense')">答辩</button>
+              </div>
+            </div>
+            <div class="ctrl-block">
+              <div class="iv-label">题目数量</div>
+              <div class="iv-seg" role="group">
+                <button type="button" :class="{ 'is-on': ivQCount===5 }" @click="setCount(5)">5 题</button>
+                <button type="button" :class="{ 'is-on': ivQCount===8 }" @click="setCount(8)">8 题</button>
+                <button type="button" :class="{ 'is-on': ivQCount===10 }" @click="setCount(10)">10 题</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="ctrl-block">
+            <div class="iv-label">上传{{ ivMode==='defense'?'答辩':'面试' }}材料</div>
+            <div
+              class="drop"
+              :class="{ 'has-file': !!ivFile, 'is-drag': dragging }"
+              @dragenter.prevent="dragging=true"
+              @dragover.prevent="dragging=true"
+              @dragleave.prevent="dragging=false"
+              @drop.prevent="onDrop"
+            >
+              <template v-if="ivFile">
+                <div class="drop-ico"><svg class="iv-ico" aria-hidden="true"><use href="#i-file"/></svg></div>
+                <div>
+                  <p class="drop-title">{{ ivFile.name }}</p>
+                  <p class="drop-hint">{{ fileSize(ivFile.size) }} · 点击可更换</p>
+        </div>
+                <button type="button" class="drop-clear" @click.stop.prevent="clearFile">清除</button>
+              </template>
+              <template v-else>
+                <div class="drop-ico"><svg class="iv-ico lg" aria-hidden="true"><use href="#i-upload"/></svg></div>
+                <p class="drop-title">拖拽文件到此处，或点击选择</p>
+                <p class="drop-hint">支持 txt / md / docx / pdf / pptx / zip</p>
+      </template>
+              <input type="file" accept=".txt,.md,.docx,.pdf,.pptx,.zip" title="上传面试材料" aria-label="上传面试材料" @change="onPickIv" />
+            </div>
+          </div>
+
+          <div class="ctrl-block grow">
+            <label class="iv-label" for="ivMaterial">材料背景（可选）</label>
+            <textarea id="ivMaterial" class="iv-field" v-model="ivMaterial" rows="4" @input="ivReady=false"
+              title="材料背景"
+              :placeholder="ivMode==='defense'?'毕设/项目背景、方法与结论…':'项目背景、技术栈与你的职责…'"></textarea>
+          </div>
+
+          <p v-if="ivReady" class="ok-banner">
+            <svg class="iv-ico" aria-hidden="true"><use href="#i-check"/></svg>
+            已生成 {{ ivQuestions.length }} 道题，可以开始{{ ivMode==='defense'?'答辩':'面试' }}
+          </p>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="iv-btn" :class="ivReady ? 'iv-btn--ghost' : 'iv-btn--primary'" :disabled="ivGenBusy" @click="genQuestions">
+            <svg class="iv-ico" aria-hidden="true"><use href="#i-spark"/></svg>
+            {{ ivGenBusy ? '生成中…' : (ivReady ? '重新生成' : '生成题目') }}
+          </button>
+          <button type="button" class="iv-btn iv-btn--accent" :disabled="!ivReady || ivGenBusy" @click="goVoiceCall">
+            <svg class="iv-ico" aria-hidden="true"><use href="#i-mic"/></svg>
+            {{ ivMode==='defense'?'开始答辩':'开始面试' }}
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="iv-panel panel-side">
+      <h2 class="iv-panel-hd">记录<strong>历史{{ ivMode==='defense'?'答辩':'面试' }}</strong></h2>
+      <div class="iv-panel-bd">
+        <div class="hist-scroll">
+          <div v-if="!ivHistory.length" class="side-empty">
+            <b><svg class="iv-ico" aria-hidden="true"><use href="#i-clock"/></svg>还没有记录</b>
+            完成一场{{ ivMode==='defense'?'答辩':'面试' }}后，评分报告会列在这里。
+          </div>
+          <div
+            v-for="row in ivHistory" :key="row.id" class="hist-item"
+            :class="{ 'is-on': ivReportId && ivReportId===row.id }"
+            role="button" tabindex="0"
+            @click="openReport(row)"
+            @keydown.enter.prevent="openReport(row)"
+          >
+            <span class="hist-main">
+              <span class="t">{{ row.title || '未命名会话' }}</span>
+              <span class="when">{{ fmtWhen(row.created_at) }}</span>
+            </span>
+            <span class="hist-tag">{{ histModeLabel(row) }}</span>
+            <button type="button" class="hist-del" title="删除" aria-label="删除"
+              @click.stop="deleteHist(row)">×</button>
+          </div>
+          </div>
+        <div class="hist-fill">
+          <p class="tip-k"><svg class="iv-ico sm iv-ico--baseline" aria-hidden="true"><use href="#i-info"/></svg> 提示</p>
+          <p class="tip-t" v-if="ivHistory.length">点击上方条目可查看评分报告；材料越完整，出题越贴合项目。</p>
+          <p class="tip-t" v-else>先在左侧上传材料或填写背景，生成题目后即可开始实时会话。</p>
+          <p class="tip-t">支持语音问答，结束后自动生成复盘报告。</p>
+        </div>
+      </div>
+    </aside>
+          </div>
+
+  <div class="below">
+    <div class="q-preview" v-if="ivReady && ivQuestions.length">
+      <h3>
+        <svg class="iv-ico" aria-hidden="true"><use href="#i-spark"/></svg>
+        题目预览 <span>共 {{ ivQuestions.length }} 题</span>
+        <span class="q-hint">可删除不合适的题后再开始</span>
+      </h3>
+      <div class="q-list">
+        <div class="q-item" v-for="(q,i) in ivQuestions" :key="i">
+          <b>Q{{ i+1 }}</b>
+          <span>{{ typeof q === 'string' ? q : (q.question || q.text || q) }}</span>
+          <button type="button" class="q-del" title="删除此题" @click="removeQuestion(i)">×</button>
+        </div>
+      </div>
+    </div>
+    <div v-if="ivReport" class="report-box">
+      <h3>
+        评分报告
+        <button type="button" class="iv-btn iv-btn--ghost" style="margin-left:8px;padding:4px 10px;font-size:12px"
+          :disabled="exportBusy" @click="exportReport">{{ exportBusy ? '导出中…' : '导出 Word' }}</button>
+        <button type="button" class="report-close" @click="ivReport=''; ivReportId=''">关闭</button>
+      </h3>
+      <div class="md-body" v-html="md(ivReport)"></div>
+    </div>
+  </div>
+</div>
+<script>
+const { createApp, ref, computed, onMounted } = Vue;
+const app = createApp({
+  setup() {
+    const md = (s) => {
+      const raw = window.marked ? marked.parse(s || '') : (s || '');
+      return window.DOMPurify ? DOMPurify.sanitize(raw) : raw;
+    };
+    function toast(msg, err){
+      if (window.ElementPlus && ElementPlus.ElMessage) {
+        err ? ElementPlus.ElMessage.error(msg) : ElementPlus.ElMessage.success(msg);
+      } else { alert(msg); }
+    }
+
+    const ivMode=ref('interview'), ivQCount=ref(8), ivMaterial=ref(''), ivFile=ref(null);
+    const ivGenBusy=ref(false), ivReady=ref(false), ivQuestions=ref([]);
+    const ivReport=ref(''), ivReportId=ref(''), ivHistory=ref([]);
+    const exportBusy=ref(false);
+    const dragging=ref(false);
+    const SSKEY_BASE='agent_iv_session';
+    let SSKEY=SSKEY_BASE;
+
+    const currentStep = computed(() => {
+      if (ivGenBusy.value) return 2;
+      if (ivReady.value) return 3;
+      return 1;
+    });
+    function stepClass(n) {
+      const cur = currentStep.value;
+      return { on: cur === n, done: cur > n };
+    }
+    function setMode(m){ ivMode.value=m; ivReady.value=false; }
+    function setCount(n){ ivQCount.value=n; ivReady.value=false; }
+    function onPickIv(e){
+      ivFile.value=(e.target.files&&e.target.files[0])||null;
+      ivReady.value=false;
+      dragging.value=false;
+    }
+    function onDrop(e){
+      dragging.value=false;
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (!f) return;
+      ivFile.value=f; ivReady.value=false;
+    }
+    function clearFile(){ ivFile.value=null; ivReady.value=false; }
+    function fileSize(n){
+      n=Number(n||0);
+      if(n>=1048576) return (n/1048576).toFixed(1)+' MB';
+      if(n>=1024) return (n/1024).toFixed(1)+' KB';
+      return n+' B';
+    }
+    function fmtWhen(ts){
+      const t=Number(ts||0)*1000;
+      if(!t) return '—';
+      const d=new Date(t);
+      if(isNaN(d.getTime())) return '—';
+      return d.toLocaleString('zh-CN',{hour12:false});
+    }
+    function histModeLabel(row){
+      const m=(row && (row.mode||row.kind||''))+'' ;
+      if(m==='defense'||/答辩/.test(row.title||'')) return '答辩';
+      if(/报告|评分/.test(row.title||'')) return '报告';
+      return '面试';
+    }
+    function openReport(row){
+      ivReport.value=row.report_md||'';
+      ivReportId.value=row.id||'';
+    }
+    function removeQuestion(i){
+      const arr = ivQuestions.value.slice();
+      if (i < 0 || i >= arr.length) return;
+      arr.splice(i, 1);
+      ivQuestions.value = arr;
+      if (!arr.length) { ivReady.value = false; }
+      saveSess();
+    }
+    async function exportReport(){
+      if (!ivReport.value || exportBusy.value) return;
+      exportBusy.value = true;
+      try{
+        const j = await fetch('/api/ai-analysis/interview/export', {
+          method:'POST', credentials:'include',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            report_md: ivReport.value,
+            report_id: ivReportId.value || undefined,
+            mode: ivMode.value,
+          }),
+        }).then(x=>x.json());
+        if(!j.success && !j.ok) throw new Error(j.error||'导出失败');
+        toast(j.message||'已导出 Word');
+        if (j.url) location.assign(j.url);
+      }catch(e){ toast((e&&e.message)||'导出失败', true); }
+      finally{ exportBusy.value=false; }
+    }
+    function sessPayload(){
+      return {
+        mode:ivMode.value, questions:ivQuestions.value, dialogue:[],
+        question_index:0, follow_up_counts:{}
+      };
+    }
+    function saveSess(){
+      const payload = sessPayload();
+      try{ sessionStorage.setItem(SSKEY, JSON.stringify(payload)); }catch(_){}
+      if (ivQuestions.value && ivQuestions.value.length) {
+        fetch('/api/ai-analysis/interview/session', {
+          method:'PUT', credentials:'include',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(payload),
+        }).catch(()=>{});
+      }
+    }
+    async function loadServerSess(){
+      try{
+        const j=await fetch('/api/ai-analysis/interview/session',{credentials:'include'}).then(x=>x.json());
+        const s=j && j.session;
+        if(s && Array.isArray(s.questions) && s.questions.length){
+          ivQuestions.value=s.questions; ivReady.value=true; ivMode.value=s.mode||ivMode.value;
+          try{ sessionStorage.setItem(SSKEY, JSON.stringify({
+            mode:ivMode.value, questions:ivQuestions.value, dialogue:s.dialogue||[],
+            question_index:s.question_index||0, follow_up_counts:s.follow_up_counts||{}
+          })); }catch(_){}
+          return true;
+        }
+      }catch(_){}
+      return false;
+    }
+    async function loadIvHist(){
+      try{ const j=await fetch('/api/ai-analysis/interview/history',{credentials:'include'}).then(x=>x.json());
+        if(j.success) ivHistory.value=j.items||[]; }catch(_){}
+    }
+    async function deleteHist(row){
+      if(!row || !row.id) return;
+      try{
+        await ElementPlus.ElMessageBox.confirm('删除这条评分记录？删除后不可恢复。','删除历史',{type:'warning'});
+      }catch(_){ return; }
+      try{
+        const j=await fetch('/api/ai-analysis/interview/history/'+encodeURIComponent(row.id),{
+          method:'DELETE', credentials:'include'
+        }).then(x=>x.json());
+        if(!j.success && !j.ok) throw new Error(j.error||'删除失败');
+        if(ivReportId.value===row.id){ ivReport.value=''; ivReportId.value=''; }
+        ivHistory.value=(ivHistory.value||[]).filter(x=>x.id!==row.id);
+        toast('已删除');
+      }catch(e){ toast((e&&e.message)||'删除失败', true); }
+    }
+    async function genQuestions(){
+      if(!ivMaterial.value.trim() && !ivFile.value) return toast('请上传材料或填写摘要', true);
+      ivGenBusy.value=true; ivReady.value=false;
+      try{
+        const fd=new FormData();
+        fd.append('mode', ivMode.value);
+        fd.append('material', ivMaterial.value);
+        fd.append('question_count', String(ivQCount.value));
+        if(ivFile.value) fd.append('file', ivFile.value);
+        const j=await fetch('/api/ai-analysis/interview/questions',{method:'POST',body:fd,credentials:'include'}).then(x=>x.json());
+        if(!j.success && !j.ok) throw new Error(j.error||'生成失败');
+        const qs=Array.isArray(j.questions)?j.questions:[];
+        if(!qs.length) throw new Error('未生成有效题目');
+        ivQuestions.value=qs; ivReady.value=true; ivReport.value=''; saveSess();
+        toast('题目生成完成');
+      }catch(e){ toast(e.message||'失败', true); }
+      finally{ ivGenBusy.value=false; }
+    }
+    function goVoiceCall(){
+      if(!ivReady.value) return toast('请先生成题目', true);
+      saveSess();
+      location.href='/interview/call';
+    }
+
+    onMounted(async ()=>{
+        try{
+          const me=await fetch('/api/auth/me',{credentials:'include'}).then(x=>x.json());
+          const uid=me.user_id!=null?me.user_id:(me.user&&me.user.user_id);
+          if(uid!=null) SSKEY=SSKEY_BASE+':u'+uid;
+        }catch(_){}
+        loadIvHist();
+        let localOk=false;
+        try{
+          const s=JSON.parse(sessionStorage.getItem(SSKEY)||'null');
+          if(s && s.questions && s.questions.length){
+            ivQuestions.value=s.questions; ivReady.value=true; ivMode.value=s.mode||ivMode.value;
+            localOk=true;
+          }
+        }catch(_){}
+        if(!localOk) await loadServerSess();
+    });
+
+    return {
+      md, stepClass, setMode, setCount, dragging, onDrop, clearFile, fileSize, fmtWhen, histModeLabel, openReport,
+      removeQuestion, exportReport, exportBusy, deleteHist,
+      ivMode, ivQCount, ivMaterial, ivFile, ivGenBusy, ivReady, ivQuestions, ivReport, ivReportId, ivHistory, onPickIv,
+      genQuestions, goVoiceCall,
+    };
+  }
+});
+if (window.ElementPlus) app.use(ElementPlus);
+app.mount('#app');
+</script>
+</body>
+</html>

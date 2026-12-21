@@ -1,0 +1,7 @@
+{
+  "pack_id": "20261031_rag_homework",
+  "title": "迷你 RAG 笔记作业自动批改期望",
+  "must_contain_files": ["README.md", "notes/01_rag_intro.md", "notes/02_chunking.md"],
+  "must_keywords_in_readme": ["RAG", "Retrieve", "Augment", "Generate"],
+  "min_score": 0.67
+}

@@ -1,0 +1,19 @@
+[Unit]
+Description=AgentForge promo site (static :5100)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/boot/SGY/ToolStack/promo
+Environment=PYTHONUNBUFFERED=1
+Environment=PROMO_HOST=0.0.0.0
+Environment=PROMO_PORT=5100
+ExecStart=/boot/SGY/ToolStack/.venv/bin/python /boot/SGY/ToolStack/promo/serve.py --host 0.0.0.0 --port 5100
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

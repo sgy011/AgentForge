@@ -1,0 +1,330 @@
+/* AgentForge 面试模块统一样式（准备页 + 通话页） */
+:root {
+  --iv-radius: 12px;
+  --iv-radius-sm: 8px;
+  --iv-accent: #c45c4a;
+  --iv-accent-deep: #b04e3e;
+}
+
+.shell-page.iv-page {
+  width: min(1280px, 100%);
+  max-width: 1280px;
+  padding: 14px 28px 48px;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+/* —— 顶栏 —— */
+.iv-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.iv-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.iv-brand img {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+.iv-brand .name {
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
+  font-weight: 500;
+  letter-spacing: -.02em;
+}
+.iv-brand .tag {
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--teal-deep);
+  background: var(--teal-wash);
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+.iv-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 550;
+  font-size: .9rem;
+  transition: color .15s;
+}
+.iv-back:hover { color: var(--teal); }
+.iv-back .iv-ico { width: 16px; height: 16px; }
+
+/* —— 图标 —— */
+.iv-ico {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  display: inline-block;
+  vertical-align: -3px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.iv-ico.lg { width: 22px; height: 22px; }
+.iv-ico.sm { width: 14px; height: 14px; }
+.iv-ico--baseline { vertical-align: -2px; }
+
+/* —— 按钮 —— */
+.iv-btn {
+  appearance: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  font-size: .9rem;
+  padding: 10px 16px;
+  min-height: 42px;
+  border-radius: var(--iv-radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: transform .15s, background .15s, border-color .15s, box-shadow .15s, color .15s;
+}
+.iv-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.iv-btn:disabled { opacity: .42; cursor: not-allowed; transform: none !important; }
+.iv-btn .iv-ico { width: 16px; height: 16px; }
+
+.iv-btn--primary { background: var(--teal); color: #f0fffb; }
+.iv-btn--primary:hover:not(:disabled) { background: var(--teal-deep); }
+
+.iv-btn--accent {
+  background: var(--iv-accent);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(196, 92, 74, .2);
+}
+.iv-btn--accent:hover:not(:disabled) { background: var(--iv-accent-deep); }
+
+.iv-btn--ghost {
+  background: #fff;
+  color: var(--teal-deep);
+  border: 1.5px solid rgba(10, 143, 122, .4);
+}
+.iv-btn--ghost:hover:not(:disabled) {
+  border-color: var(--teal);
+  background: var(--teal-wash);
+}
+
+.iv-btn--danger {
+  background: #fff;
+  color: #c45656;
+  border: 1.5px solid #f0a0a0;
+}
+.iv-btn--danger:hover:not(:disabled) { background: #fdf2f2; }
+
+.iv-btn--soft {
+  background: rgba(21, 32, 40, .05);
+  color: var(--ink-soft);
+}
+.iv-btn--soft:hover:not(:disabled) { background: rgba(21, 32, 40, .08); color: var(--ink); }
+
+.iv-btn--listen {
+  background: #c45656;
+  color: #fff;
+  animation: iv-pulse 1.2s ease infinite;
+}
+@keyframes iv-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(196, 86, 86, .35); }
+  50% { box-shadow: 0 0 0 8px rgba(196, 86, 86, 0); }
+}
+
+/* —— 面板 —— */
+.iv-panel {
+  background: rgba(255, 255, 255, .94);
+  border: 1px solid var(--line);
+  border-radius: var(--iv-radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+.iv-panel-hd {
+  margin: 0;
+  padding: 14px 18px 0;
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.iv-panel-hd strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+.iv-panel-hd-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px 18px 0;
+  margin-bottom: 4px;
+}
+.iv-panel-hd-row h2 {
+  margin: 0;
+  font-size: 1.02rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+.iv-panel-bd {
+  padding: 12px 18px 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* —— 分段控件 —— */
+.iv-seg {
+  display: inline-flex;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  gap: 2px;
+  background: rgba(21, 32, 40, .05);
+  border-radius: 10px;
+}
+.iv-seg button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: .86rem;
+  font-weight: 550;
+  color: var(--muted);
+  padding: 7px 12px;
+  border-radius: 7px;
+  min-height: 34px;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.iv-seg button.is-on {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(15, 40, 55, .08);
+}
+
+/* —— 表单 —— */
+.iv-label {
+  margin: 0;
+  font-size: .8rem;
+  font-weight: 650;
+  color: var(--ink-soft);
+}
+.iv-field {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--iv-radius-sm);
+  background: #fff;
+  color: var(--ink);
+  transition: border-color .15s, box-shadow .15s;
+}
+.iv-field:focus {
+  outline: none;
+  border-color: rgba(10, 143, 122, .45);
+  box-shadow: 0 0 0 3px var(--teal-wash);
+}
+textarea.iv-field {
+  resize: vertical;
+  min-height: 88px;
+  line-height: 1.55;
+}
+
+/* —— 状态 —— */
+.iv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: .78rem;
+  font-weight: 650;
+  background: var(--teal-wash);
+  color: var(--teal-deep);
+  white-space: nowrap;
+}
+.iv-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex: 0 0 auto;
+}
+.iv-pill.is-warn { background: #fff4e5; color: #a15c00; }
+.iv-pill.is-end { background: #fdecec; color: #b42318; }
+.iv-pill.is-live { background: rgba(196, 86, 86, .12); color: #c45656; }
+.iv-pill.is-live::before { animation: iv-blink 1s ease infinite; }
+@keyframes iv-blink { 50% { opacity: .35; } }
+
+.iv-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: .8rem;
+  line-height: 1.45;
+}
+.iv-hint--mt10 { margin-top: 10px; }
+.iv-hint--mt8 { margin: 8px 0 0; }
+.iv-svg-sprite { display: none; }
+.media-row--flush { margin: 0; }
+.iv-btn--push { margin-left: auto; }
+
+.iv-fade {
+  animation: iv-fade-up .4s ease both;
+}
+@keyframes iv-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.md-body { font-size: 15.5px; line-height: 1.75; }
+.md-body h1, .md-body h2, .md-body h3 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+}
+
+/* 题目预览可删 */
+.q-hint { margin-left: 10px; font-size: 12px; font-weight: 500; color: var(--muted, #6b6b6b); }
+.q-item { position: relative; padding-right: 28px; }
+.q-del {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 22px; height: 22px; border: 0; border-radius: 6px;
+  background: transparent; color: #8a8a8a; cursor: pointer; font-size: 16px; line-height: 1;
+}
+.q-del:hover { background: rgba(180, 35, 24, 0.12); color: #b42318; }
+
+/* 观察占位高亮 */
+.obs-log .is-ph { color: #8a5a00; }
+
+/* 通话页窄屏：会话优先，画面下沉 */
+@media (max-width: 960px) {
+  .call-grid .call-panel-chat { order: 1; }
+  .call-grid .call-panel-media { order: 2; }
+}

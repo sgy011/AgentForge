@@ -1,0 +1,25 @@
+{
+  "quiz_id": "rag_basics_v1",
+  "title": "RAG 基础前后测",
+  "pass_score": 0.8,
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "RAG 的第一步通常是什么？（填：检索 / 生成 / 训练）",
+      "answer": "检索",
+      "aliases": ["retrieve", "retrieval", "检索增强", "先检索"]
+    },
+    {
+      "id": "q2",
+      "prompt": "RAG 相对纯生成的主要作用是降低什么风险？",
+      "answer": "幻觉",
+      "aliases": ["hallucination", "胡说", "编造"]
+    },
+    {
+      "id": "q3",
+      "prompt": "把长文档切成适中片段的过程常叫什么？",
+      "answer": "分块",
+      "aliases": ["chunk", "chunking", "切分", "切片"]
+    }
+  ]
+}

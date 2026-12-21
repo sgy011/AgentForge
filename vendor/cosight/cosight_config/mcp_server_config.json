@@ -1,0 +1,237 @@
+[
+  {
+    "skill_name": "baidu_maps",
+    "skill_type": "local_mcp",
+    "display_name_zh": "出行地图",
+    "display_name_en": "City Maps",
+    "description_zh": "驾车/公交/步行路线 map_directions、地点检索 map_search_places、距离矩阵、实时路况。市民出行规划必用。",
+    "description_en": "Route planning, POI search, traffic for citizen travel.",
+    "mcp_server_config": {
+      "command": "python",
+      "args": ["-m", "mcp_server_baidu_maps"],
+      "env": {
+        "BAIDU_MAPS_API_KEY": "6hvx9S6QSx55CeAgVEqn6DLcIW7I7db9"
+      }
+    }
+  },
+  {
+    "skill_name": "amap_maps",
+    "skill_type": "local_mcp",
+    "display_name_zh": "高德地图",
+    "display_name_en": "Amap Maps",
+    "description_zh": "高德地图出行服务：地点检索 maps_text_search、驾车/步行/公交地铁换乘 maps_direction_*、周边地铁站 maps_around_search、距离 maps_distance、天气 maps_weather。公交换乘（含地铁）优先高德。需 AMAP_MAPS_API_KEY。",
+    "description_en": "Amap maps MCP via @amap/amap-maps-mcp-server (npx).",
+    "mcp_server_config": {
+      "command": "npx",
+      "args": ["-y", "@amap/amap-maps-mcp-server"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1"
+      }
+    }
+  },
+  {
+    "skill_name": "fetch",
+    "skill_type": "local_mcp",
+    "display_name_zh": "网页正文抓取",
+    "display_name_en": "Web Fetch",
+    "description_zh": "抓取网页正文（Markdown）：政务办事指南、政府公告；舆情场景下由 opinion_alert.fetch_opinion_pages 优先调用，用于政务通报/权威媒体热点交叉验证与 verify 核实。",
+    "description_en": "Fetch web page content as Markdown; used for gov pages and opinion-alert cross-verification via fetch_opinion_pages.",
+    "mcp_server_config": {
+      "command": "python",
+      "args": ["-m", "mcp_server_fetch"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1"
+      }
+    }
+  },
+  {
+    "skill_name": "crop_weather",
+    "skill_type": "local_mcp",
+    "display_name_zh": "城市气象",
+    "display_name_en": "City Weather",
+    "description_zh": "7~14 日天气预报与出行风险提示（Open-Meteo）。涉及天气、降雨、高温、出行安全时调用 crop_weather_forecast。",
+    "description_en": "City weather forecast and travel risk alerts.",
+    "mcp_server_config": {
+      "command": "python",
+      "args": ["tools/weather_mcp_server.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1",
+        "FARMER_MCP_LITE": "1"
+      }
+    }
+  },
+  {
+    "skill_name": "opinion_alert",
+    "skill_type": "local_mcp",
+    "display_name_zh": "城市舆情预警",
+    "display_name_en": "Opinion Alert",
+    "description_zh": "7×24 舆情监测：scan_news_feeds/scan_social_signals（L0 微博热搜 + social_media 抖音/小红书）/scan_gov_platform；fetch_opinion_pages；extract_event_card；compare_hotlists；merge/assess/verify/简报。须传 city。默认不启用不稳定的 xhs_mcp。",
+    "description_en": "Urban opinion monitoring and early warning MCP.",
+    "mcp_server_config": {
+      "command": "python",
+      "args": ["tools/opinion_mcp_server.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1",
+        "OPINION_KB_DEFAULT_CITY": "chengdu"
+      }
+    }
+  },
+  {
+    "skill_name": "city_kb",
+    "skill_type": "local_mcp",
+    "display_name_zh": "本地政务知识库",
+    "display_name_en": "Local Gov KB",
+    "description_zh": "成都市本地办事指南（Word+RAG）：search_local_gov_kb、get_service_guide、list_service_topics、list_gov_service_centers、list_hospitals。语料见 data/city_kb/*/docs。",
+    "description_en": "Chengdu local government KB with ModelScope RAG retrieval.",
+    "mcp_server_config": {
+      "command": "python",
+      "args": ["tools/city_kb_mcp_server.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1",
+        "CITY_KB_DEFAULT_CITY": "chengdu"
+      }
+    }
+  },
+  {
+    "skill_name": "agri_gov_cn",
+    "skill_type": "local_mcp",
+    "display_name_zh": "政策检索",
+    "display_name_en": "Policy Search",
+    "description_zh": "检索惠民/民生/政务政策摘要 search_agri_subsidy_policy（可指定省、市）。政务咨询首选之一。",
+    "description_en": "Search government subsidy and livelihood policy summaries.",
+    "mcp_server_config": {
+      "command": "python",
+      "args": ["tools/agri_gov_cn_mcp_server.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1",
+        "FARMER_MCP_LITE": "1",
+        "FARMER_GOV_PRICE_TIMEOUT": "120",
+        "FARMER_CASD_TIMEOUT": "45"
+      }
+    }
+  },
+  {
+    "skill_name": "rollinggo_hotel",
+    "skill_type": "local_mcp",
+    "display_name_zh": "酒店搜索",
+    "display_name_en": "Hotel Search",
+    "description_zh": "RollingGo 酒店检索 search_hotels、房型价格 hotel_detail、标签 hotel_tags（MCP API Key 模式）。",
+    "description_en": "RollingGo hotel search via rollinggo CLI and API key.",
+    "mcp_server_config": {
+      "command": "python",
+      "args": ["tools/rollinggo_hotel_mcp_server.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1"
+      }
+    }
+  },
+  {
+    "skill_name": "rollinggo_hotel_booking",
+    "skill_type": "local_mcp",
+    "display_name_zh": "酒店预订",
+    "display_name_en": "Hotel Booking",
+    "description_zh": "RollingGo 酒店全流程（ModelScope）：搜索、房型、价格锁定 price_confirm、下单 book、订单 orders；OAuth 登录 whoami/login。",
+    "description_en": "RollingGo hotel booking via rgh CLI (ModelScope yorklu/rollinggo-hotel-booking).",
+    "mcp_server_config": {
+      "command": "python",
+      "args": ["tools/rollinggo_hotel_booking_mcp_server.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1"
+      }
+    }
+  },
+  {
+    "skill_name": "rollinggo_flight",
+    "skill_type": "local_mcp",
+    "display_name_zh": "机票搜索",
+    "display_name_en": "Flight Search",
+    "description_zh": "RollingGo 机票搜索（ModelScope）：机场代码 search_airports、航班 search_flights。需 ROLLINGGO_API_KEY。",
+    "description_en": "RollingGo flight search via rollinggo-flight CLI (ModelScope yorklu/rollinggo-flight-skill).",
+    "mcp_server_config": {
+      "command": "python",
+      "args": ["tools/rollinggo_flight_mcp_server.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1"
+      }
+    }
+  },
+  {
+    "skill_name": "gaokao_volunteer",
+    "skill_type": "local_mcp",
+    "display_name_zh": "高考志愿",
+    "display_name_en": "Gaokao Volunteer",
+    "description_zh": "全国高考志愿填报助手：院校/专业查询、分数线、志愿推荐与填报参考。考生及家长咨询升学志愿时使用。需 XBY_APIKEY。",
+    "description_en": "National college entrance exam volunteer planning assistant via Xiaobenyang MCP.",
+    "mcp_server_config": {
+      "transport": "streamable_http",
+      "url": "https://mcp.xiaobenyang.com/1820705335657482/mcp",
+      "headers": {
+        "XBY-APIKEY": "$XBY_APIKEY"
+      },
+      "timeout": 30,
+      "sse_read_timeout": 300,
+      "verify": false
+    }
+  },
+  {
+    "skill_name": "realtime_news",
+    "skill_type": "local_mcp",
+    "display_name_zh": "实时新闻",
+    "display_name_en": "Realtime News",
+    "description_zh": "小本羊实时新闻 MCP（SSE）：权威媒体快讯、热点追踪。每日简报、舆情新闻源补充、当日热点检索时调用。需在 .env 配置 XBY_APIKEY。",
+    "description_en": "Xiaobenyang realtime news MCP via SSE; requires XBY_APIKEY.",
+    "mcp_server_config": {
+      "transport": "sse",
+      "type": "sse",
+      "url": "https://mcp.xiaobenyang.com/1804087353852938/sse",
+      "headers": {
+        "XBY-APIKEY": "$XBY_APIKEY"
+      },
+      "timeout": 30,
+      "sse_read_timeout": 300,
+      "verify": false
+    }
+  },
+  {
+    "skill_name": "social_media",
+    "skill_type": "local_mcp",
+    "display_name_zh": "社交三端检索",
+    "display_name_en": "Social Media Search",
+    "description_zh": "合规聚合：search_weibo；search_xiaohongshu（优先本地已登录xhs-server，失败回退搜索引擎）；search_douyin；parse_douyin_share；search_social。不做私有接口绕过。",
+    "description_en": "Social aggregator: Weibo / Xiaohongshu (xhs-server first) / Douyin public channels.",
+    "mcp_server_config": {
+      "command": "python",
+      "args": ["tools/social_mcp_server.py"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1",
+        "FASTAPI_BASE_URL": "http://127.0.0.1:8000"
+      }
+    }
+  },
+  {
+    "skill_name": "train_12306",
+    "skill_type": "local_mcp",
+    "display_name_zh": "火车票查询",
+    "display_name_en": "12306 Trains",
+    "description_zh": "12306 火车票查询：车次、余票、站点信息等。市民出行购票规划时使用。需 Node.js/npx。",
+    "description_en": "China railway 12306 ticket search via 12306-mcp npm package.",
+    "mcp_server_config": {
+      "command": "npx",
+      "args": ["-y", "12306-mcp"],
+      "env": {
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1"
+      }
+    }
+  }
+]

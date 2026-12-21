@@ -1,0 +1,28 @@
+[
+  {
+    "id": "readme_root_md",
+    "zip_layout": {
+      "README.md": "# Demo Project\n\nThis is the root readme for FTS and extract gold.\n"
+    },
+    "expect_path_substr": "README.md",
+    "expect_text_substr": "Demo Project"
+  },
+  {
+    "id": "readme_nested_prefers_shallower",
+    "zip_layout": {
+      "docs/README.md": "# Nested Docs\n",
+      "README.md": "# Top Level\nPrefer me.\n"
+    },
+    "expect_path_substr": "README.md",
+    "expect_text_substr": "Top Level"
+  },
+  {
+    "id": "readme_skip_node_modules",
+    "zip_layout": {
+      "node_modules/pkg/README.md": "# Ignore me\n",
+      "src/README.md": "# App Readme\nKeep this.\n"
+    },
+    "expect_path_substr": "src/README.md",
+    "expect_text_substr": "App Readme"
+  }
+]

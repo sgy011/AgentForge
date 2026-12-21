@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="/static/js/csrf-shim.js?v=20261002"></script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>登录 · AgentForge</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo/agentforge-mark.svg?v=20260321" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/logo/agentforge-favicon-32.png?v=20260321" />
+  <link rel="apple-touch-icon" href="/static/logo/agentforge-touch-180.png?v=20260321" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,400;1,9..144,500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/base.css" />
+  <style>
+    :root {
+      --ink: #122029;
+      --ink-soft: #2f4654;
+      --muted: #5a7080;
+      --line: rgba(18, 32, 41, 0.1);
+      --teal: #0a8f7a;
+      --teal-deep: #056b5c;
+      --teal-mid: #0d9f88;
+      --teal-wash: rgba(10, 143, 122, 0.14);
+      --bg-top: #f4f9fa;
+      --bg-mid: #e8f0f2;
+      --bg-low: #dce9ed;
+      --bg-accent: #d2e4ea;
+      --font-serif: "Fraunces", Georgia, serif;
+      --font-sans: Outfit, "PingFang SC", "Microsoft YaHei", sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --login-max: 1280px;
+      --login-card-w: 524px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse 110% 85% at 50% -8%, #fafcfd 0%, transparent 52%),
+        radial-gradient(ellipse 80% 65% at 100% 100%, rgba(186, 210, 218, 0.55) 0%, transparent 58%),
+        radial-gradient(ellipse 70% 55% at 0% 85%, rgba(194, 216, 223, 0.4) 0%, transparent 50%),
+        linear-gradient(168deg, var(--bg-top) 0%, var(--bg-mid) 42%, var(--bg-low) 78%, var(--bg-accent) 100%);
+    }
+
+    /* 响应式 + 最大宽度：内容不随分辨率整体缩放，只改布局空间 */
+    .login-page {
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 32px 24px 18px;
+    }
+
+    .login-layout {
+      width: min(var(--login-max), 100%);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--login-card-w);
+      gap: 72px;
+      align-items: center;
+      margin: auto 0; /* 垂直居中于剩余空间，页脚沉底 */
+    }
+
+    .legal-foot {
+      width: 100%;
+      max-width: var(--login-max);
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.25);
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.8;
+      color: #94a3b8;
+    }
+    .legal-foot a { color: #0ea5a4; text-decoration: none; }
+    .legal-foot a:hover { text-decoration: underline; }
+    .legal-foot .dot { margin: 0 10px; color: #cbd5e1; }
+
+    .login-intro {
+      position: relative;
+      min-width: 0;
+    }
+
+    .login-intro::before {
+      content: "";
+      position: absolute;
+      inset: -24px;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.35) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.35) 1px, transparent 1px);
+      background-size: 48px 48px;
+      -webkit-mask-image: radial-gradient(ellipse 70% 70% at 40% 50%, #000 15%, transparent 78%);
+      mask-image: radial-gradient(ellipse 70% 70% at 40% 50%, #000 15%, transparent 78%);
+      pointer-events: none;
+      opacity: 0.45;
+    }
+
+    .login-intro-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 640px;
+      animation: rise 0.75s var(--ease) both;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      margin: 0 0 28px;
+    }
+    .brand-row .brand-mark {
+      width: 96px;
+      height: 96px;
+      object-fit: contain;
+      flex-shrink: 0;
+      border-radius: 23px;
+      box-shadow: 0 12px 28px rgba(4, 26, 40, 0.26), 0 3px 8px rgba(4, 26, 40, 0.16);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .brand-row .brand-mark:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 16px 34px rgba(4, 26, 40, 0.3), 0 4px 10px rgba(4, 26, 40, 0.18);
+    }
+    .brand-row .brand-name {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 42px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: #0f2a36;
+    }
+    .brand-row .brand-sub {
+      margin: 8px 0 0;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-row .brand-sub::before,
+    .brand-row .brand-sub::after {
+      content: "";
+      flex: 0 0 18px;
+      height: 1px;
+      background: rgba(18, 32, 41, 0.22);
+    }
+
+    .mobile-brand-row {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin: 0 0 22px;
+    }
+    .mobile-brand-row .brand-mark {
+      width: 52px;
+      height: 52px;
+      object-fit: contain;
+      border-radius: 13px;
+      box-shadow: 0 6px 16px rgba(4, 26, 40, 0.22);
+    }
+    .mobile-brand-row .brand-name {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+    .mobile-brand-row .brand-sub {
+      margin: 4px 0 0;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .hero-desc {
+      margin: 0 0 28px;
+      font-size: 18px;
+      line-height: 1.65;
+      color: var(--ink-soft);
+      font-weight: 500;
+      max-width: 28em;
+    }
+
+    .features {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 14px;
+    }
+    .features li {
+      display: grid;
+      grid-template-columns: 50px 1fr;
+      gap: 2px 18px;
+      align-items: start;
+      padding: 18px 20px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      animation: rise 0.7s var(--ease) both;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .features li:nth-child(1) { animation-delay: 0.08s; }
+    .features li:nth-child(2) { animation-delay: 0.14s; }
+    .features li:nth-child(3) { animation-delay: 0.2s; }
+    .features li:nth-child(4) { animation-delay: 0.26s; }
+    .features li:hover {
+      background: rgba(255, 255, 255, 0.62);
+      transform: translateX(4px);
+    }
+    .features .ico {
+      grid-row: span 2;
+      width: 50px;
+      height: 50px;
+      border-radius: 14px;
+      background: var(--teal);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(5, 107, 92, 0.25);
+    }
+    .features .ico svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .features strong {
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f2a36;
+      letter-spacing: -0.01em;
+      padding-top: 2px;
+    }
+    .features span {
+      color: #3d5a68;
+      font-size: 15.5px;
+      line-height: 1.5;
+      font-weight: 500;
+    }
+
+    .login-form {
+      min-width: 0;
+      width: 100%;
+      animation: rise 0.8s var(--ease) 0.06s both;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: var(--login-card-w);
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 46px 44px;
+      box-shadow:
+        0 4px 8px rgba(15, 40, 55, 0.03),
+        0 28px 64px rgba(15, 40, 55, 0.1);
+    }
+
+    .title {
+      font-family: var(--font-serif);
+      font-size: 34px;
+      font-weight: 600;
+      margin: 0 0 10px;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+    .sub {
+      margin: 0 0 28px;
+      color: var(--muted);
+      font-size: 16.5px;
+      line-height: 1.55;
+      font-weight: 500;
+    }
+    .field { margin-bottom: 18px; }
+    label {
+      display: block;
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--ink-soft);
+      margin: 0 0 8px;
+    }
+    input {
+      width: 100%;
+      height: 48px;
+      padding: 0 16px;
+      border-radius: 14px;
+      border: 1.5px solid var(--line);
+      background: #f8fbfc;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--ink);
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    }
+    input::placeholder { color: #9aafbc; font-weight: 400; }
+    input:focus {
+      outline: none;
+      background: #fff;
+      border-color: rgba(10, 143, 122, 0.5);
+      box-shadow: 0 0 0 4px var(--teal-wash);
+    }
+    button.submit {
+      width: 100%;
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 17px;
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--teal-mid), var(--teal));
+      color: #fff;
+      margin-top: 8px;
+      box-shadow: 0 12px 28px rgba(10, 143, 122, 0.28);
+      transition: filter 0.2s, transform 0.15s, box-shadow 0.2s;
+    }
+    button.submit:hover:not(:disabled) {
+      filter: brightness(1.05);
+      transform: translateY(-2px);
+      box-shadow: 0 16px 32px rgba(10, 143, 122, 0.34);
+    }
+    button.submit:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+    .err {
+      min-height: 1.4em;
+      margin: 2px 0 12px;
+      color: #c0392b;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .hint {
+      margin: 22px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+      text-align: center;
+      font-weight: 500;
+    }
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      margin: 0 0 28px;
+      padding: 6px;
+      border-radius: 999px;
+      background: #eef5f7;
+      border: 1px solid var(--line);
+    }
+    .mode-switch button {
+      flex: 1;
+      appearance: none;
+      border: none;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 16px;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+    }
+    .mode-switch button.active {
+      background: #fff;
+      color: var(--teal-deep);
+      box-shadow: 0 4px 12px rgba(15, 40, 55, 0.08);
+    }
+    .field.username-field,
+    .field.code-field,
+    .field.confirm-field { display: none; }
+    body.is-register .field.username-field,
+    body.is-register .field.code-field,
+    body.is-reset .field.code-field,
+    body.is-reset .field.confirm-field { display: block; }
+    .forgot-row {
+      display: flex;
+      justify-content: flex-end;
+      margin: -6px 0 14px;
+    }
+    body.is-register .forgot-row,
+    body.is-reset .forgot-row { display: none; }
+    .forgot-row a {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--teal-deep);
+      text-decoration: none;
+    }
+    .forgot-row a:hover { text-decoration: underline; }
+    .code-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .code-row input { flex: 1; min-width: 0; }
+    .code-row .btn-code {
+      appearance: none;
+      border: 2px solid var(--teal);
+      background: #fff;
+      color: var(--teal-deep);
+      font-weight: 700;
+      font-size: 14px;
+      padding: 0 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      height: 48px;
+    }
+    .code-row .btn-code:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+    .code-hint {
+      margin: 6px 0 0;
+      font-size: 14px;
+      color: var(--teal-deep);
+      font-weight: 600;
+      display: none;
+    }
+    body.is-register .code-hint.is-on,
+    body.is-reset .code-hint.is-on { display: block; }
+    .switch-link {
+      margin: 18px 0 0;
+      text-align: center;
+      font-size: 15px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .switch-link a {
+      color: var(--teal-deep);
+      font-weight: 700;
+      text-decoration: none;
+      margin-left: 4px;
+    }
+    .switch-link a:hover { text-decoration: underline; }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* 真小屏：改布局，不整体缩放 PC 版 */
+    @media (max-width: 900px) {
+      .login-page { padding: 24px 16px 20px; }
+      .login-layout {
+        grid-template-columns: 1fr;
+        gap: 0;
+        width: min(480px, 100%);
+        margin: auto 0;
+      }
+      .login-intro { display: none; }
+      .mobile-brand-row { display: flex; }
+      .login-card { max-width: 480px; padding: 32px 24px; }
+      .legal-foot { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-layout">
+    <section class="login-intro" aria-label="产品介绍">
+      <div class="login-intro-inner">
+        <div class="brand-row">
+          <img class="brand-mark" src="/static/logo/agentforge-mark.png?v=20260321" width="96" height="96" alt="" />
+          <div class="brand-text">
+            <h1 class="brand-name">AgentForge</h1>
+            <p class="brand-sub">AI Studio</p>
+          </div>
+        </div>
+        <p class="hero-desc">面向人工智能专业的学习与交流平台：知识问答、课程专栏、数据处理与项目分享，一站完成。</p>
+        <ul class="features">
+          <li>
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+            <strong>知识库优先问答</strong>
+            <span>概念与算法讲解优先检索课程知识库</span>
+          </li>
+          <li>
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h7v14H4z"/><path d="M13 5h7v14h-7z"/></svg></span>
+            <strong>体系化学习专栏</strong>
+            <span>人工智能专栏：课程讲义、模型框架与前沿论文</span>
+          </li>
+          <li>
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3.5 19c.8-3 2.8-4.5 5.5-4.5S14 16 14.8 19"/><path d="M14 19c.5-2.2 1.8-3.3 3.5-3.3"/></svg></span>
+            <strong>学习交流社区</strong>
+            <span>发帖讨论、项目分享、互评点赞，同伴互助</span>
+          </li>
+          <li>
+            <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.8H21l-5.4 4 2.1 6.7L12 16.8 6.3 20.5l2.1-6.7L3 9.8h6.8z"/></svg></span>
+            <strong>个人能力雷达</strong>
+            <span>项目分析驱动六维能力画像</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="login-form">
+      <div class="mobile-brand-row" aria-label="AgentForge">
+        <img class="brand-mark" src="/static/logo/agentforge-mark.png?v=20260321" width="52" height="52" alt="" />
+        <div>
+          <p class="brand-name">AgentForge</p>
+          <p class="brand-sub">AI Studio · 智能体工坊</p>
+        </div>
+      </div>
+      <form class="login-card" id="authForm" autocomplete="on">
+        <h2 class="title" id="formTitle">欢迎登录</h2>
+        <p class="sub" id="formSub">使用 QQ 邮箱登录，进入智能体实训平台</p>
+        <div class="mode-switch" role="tablist" aria-label="登录或注册">
+          <button type="button" role="tab" aria-selected="true" class="active" data-mode="login" id="tabLogin">登录</button>
+          <button type="button" role="tab" aria-selected="false" data-mode="register" id="tabRegister">注册</button>
+        </div>
+        <div class="field username-field">
+          <label for="username">账号名</label>
+          <input id="username" name="username" type="text" placeholder="例如：实训同学" autocomplete="nickname" maxlength="40" />
+        </div>
+        <div class="field">
+          <label for="email">QQ 邮箱</label>
+          <input id="email" name="email" type="email" placeholder="example@qq.com" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="password" id="passwordLabel">密码</label>
+          <input id="password" name="password" type="password" placeholder="至少 8 位字母+数字" autocomplete="current-password" required />
+        </div>
+        <div class="forgot-row">
+          <a href="#" id="goForgot">忘记密码？</a>
+        </div>
+        <div class="field confirm-field">
+          <label for="passwordConfirm">确认新密码</label>
+          <input id="passwordConfirm" name="password_confirm" type="password" placeholder="再次输入新密码" autocomplete="new-password" />
+        </div>
+        <div class="field code-field">
+          <label for="code">邮箱验证码</label>
+          <div class="code-row">
+            <input id="code" name="code" type="text" inputmode="numeric" maxlength="6" placeholder="6 位验证码" autocomplete="one-time-code" />
+            <button type="button" class="btn-code" id="btnCode">发送验证码</button>
+          </div>
+          <p class="code-hint" id="codeHint"></p>
+        </div>
+        <div class="err" id="err" role="alert"></div>
+        <button class="submit" type="submit" id="btn">登录并进入</button>
+        <p class="hint" id="formHint">可用演示账号见部署说明；也可点「注册」新建。</p>
+        <p class="switch-link" id="switchLink">还没有账号？<a href="#" id="goRegister">立即注册</a></p>
+      </form>
+    </section>
+    </div>
+    <footer class="legal-foot">
+      <a href="/privacy">隐私政策</a>
+      <span class="dot">·</span>
+      <a href="/terms">用户协议</a>
+      <span class="dot">·</span>
+      <span>© 2026 AgentForge</span>
+    </footer>
+  </div>
+  <script>
+    document.documentElement.style.fontSize = "16px";
+    const params = new URLSearchParams(location.search);
+    const next = params.get("next") || "/";
+    let mode = "login"; // login | register | reset
+
+    (async function checkExistingSession() {
+      try {
+        const r = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
+        const j = await r.json();
+        const logged = !!(j.logged_in || j.user_id);
+        const err = document.getElementById("err");
+        if (params.get("logged_out") === "1" && err) {
+          err.textContent = "已退出登录，请重新登录";
+          err.style.color = "var(--ok, #0d7a4e)";
+        }
+        if (!logged) return;
+        const name = j.username || j.email || "当前账号";
+        if (err) {
+          err.style.color = "";
+          err.innerHTML =
+            "当前已登录：<b>" +
+            String(name).replace(/</g, "&lt;") +
+            "</b>　<a href=\"" +
+            next.replace(/"/g, "") +
+            "\">进入平台</a>　·　<a href=\"#\" id=\"logoutHere\">退出账号</a>";
+        }
+        document.getElementById("logoutHere")?.addEventListener("click", async (e) => {
+          e.preventDefault();
+          try {
+            await fetch("/api/auth/logout", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ scope: "user" }),
+            });
+          } catch (_) {}
+          location.replace("/login?logged_out=1");
+        });
+      } catch (_) {}
+    })();
+
+    async function readApiJson(r) {
+      const text = await r.text();
+      const ct = (r.headers.get("content-type") || "").toLowerCase();
+      const looksHtml =
+        ct.includes("text/html") ||
+        /^\s*<!doctype/i.test(text) ||
+        /^\s*<html/i.test(text);
+      if (looksHtml) {
+        throw new Error(
+          "服务返回了网页而不是接口数据（HTTP " +
+            r.status +
+            "）。请确认：① 访问地址带端口 5100（或已正确反代到本应用）；② 宝塔里项目状态为运行中；③ 强刷后再试。"
+        );
+      }
+      if (!text.trim()) {
+        throw new Error("接口返回空内容（HTTP " + r.status + "）");
+      }
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        throw new Error(
+          "接口返回无法解析（HTTP " + r.status + "）：" + text.slice(0, 100)
+        );
+      }
+    }
+
+    function setMode(nextMode) {
+      if (nextMode === "register") mode = "register";
+      else if (nextMode === "reset") mode = "reset";
+      else mode = "login";
+      document.body.classList.toggle("is-register", mode === "register");
+      document.body.classList.toggle("is-reset", mode === "reset");
+      const tabLogin = document.getElementById("tabLogin");
+      const tabRegister = document.getElementById("tabRegister");
+      tabLogin.classList.toggle("active", mode === "login");
+      tabRegister.classList.toggle("active", mode === "register");
+      tabLogin.setAttribute("aria-selected", mode === "login" ? "true" : "false");
+      tabRegister.setAttribute("aria-selected", mode === "register" ? "true" : "false");
+      const titles = {
+        login: "欢迎登录",
+        register: "创建账号",
+        reset: "找回密码",
+      };
+      const subs = {
+        login: "使用 QQ 邮箱登录，进入智能体实训平台",
+        register: "填写账号信息，获取邮箱验证码后再注册",
+        reset: "输入注册邮箱，获取验证码后设置新密码",
+      };
+      const btns = {
+        login: "登录并进入",
+        register: "验证并注册",
+        reset: "验证并重置密码",
+      };
+      document.getElementById("formTitle").textContent = titles[mode];
+      document.getElementById("formSub").textContent = subs[mode];
+      document.getElementById("btn").textContent = btns[mode];
+      document.getElementById("passwordLabel").textContent =
+        mode === "reset" ? "新密码" : "密码";
+      document.getElementById("formHint").innerHTML =
+        mode === "register"
+          ? "仅支持 QQ 邮箱（@qq.com）注册<br>验证码共 <b>6 位</b>：点「发送验证码」后请<b>点开邮件原文</b>查看——收件箱预览可能把后面的文字拼在一起，勿按预览位数填写<br>密码至少 8 位，需同时包含字母和数字"
+          : mode === "reset"
+            ? "仅支持已注册的 QQ 邮箱找回<br>验证码共 <b>6 位</b>，请点开邮件原文查看<br>新密码至少 8 位，需同时包含字母和数字"
+            : "可用演示账号见部署说明；也可点「注册」新建。";
+      document.getElementById("switchLink").innerHTML =
+        mode === "register"
+          ? '已有账号？<a href="#" id="goLogin">去登录</a>'
+          : mode === "reset"
+            ? '想起密码了？<a href="#" id="goLogin">返回登录</a>'
+            : '还没有账号？<a href="#" id="goRegister">立即注册</a>';
+      document.getElementById("username").required = mode === "register";
+      document.getElementById("code").required = mode === "register" || mode === "reset";
+      document.getElementById("passwordConfirm").required = mode === "reset";
+      document.getElementById("password").autocomplete =
+        mode === "login" ? "current-password" : "new-password";
+      document.getElementById("err").textContent = "";
+      document.getElementById("codeHint").textContent = "";
+      document.getElementById("codeHint").classList.remove("is-on");
+      bindSwitchLinks();
+    }
+
+    function bindSwitchLinks() {
+      const goReg = document.getElementById("goRegister");
+      const goLogin = document.getElementById("goLogin");
+      const goForgot = document.getElementById("goForgot");
+      if (goReg) {
+        goReg.addEventListener("click", (e) => {
+          e.preventDefault();
+          setMode("register");
+        });
+      }
+      if (goLogin) {
+        goLogin.addEventListener("click", (e) => {
+          e.preventDefault();
+          setMode("login");
+        });
+      }
+      if (goForgot) {
+        goForgot.addEventListener("click", (e) => {
+          e.preventDefault();
+          setMode("reset");
+        });
+      }
+    }
+
+    document.getElementById("tabLogin").addEventListener("click", () => setMode("login"));
+    document.getElementById("tabRegister").addEventListener("click", () => setMode("register"));
+    bindSwitchLinks();
+
+    let codeCooldown = 0;
+    let codeTimer = null;
+    function setCodeCooldown(sec) {
+      const btn = document.getElementById("btnCode");
+      codeCooldown = sec;
+      if (codeTimer) clearInterval(codeTimer);
+      const tick = () => {
+        if (codeCooldown <= 0) {
+          btn.disabled = false;
+          btn.textContent = "发送验证码";
+          if (codeTimer) clearInterval(codeTimer);
+          codeTimer = null;
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = codeCooldown + "s 后重发";
+        codeCooldown -= 1;
+      };
+      tick();
+      codeTimer = setInterval(tick, 1000);
+    }
+
+    document.getElementById("btnCode").addEventListener("click", async () => {
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const err = document.getElementById("err");
+      const hint = document.getElementById("codeHint");
+      err.textContent = "";
+      hint.classList.remove("is-on");
+      hint.textContent = "";
+      if (!email) {
+        err.textContent = "请先填写 QQ 邮箱";
+        return;
+      }
+      const btn = document.getElementById("btnCode");
+      btn.disabled = true;
+      try {
+        const purpose = mode === "reset" ? "reset" : "register";
+        const r = await fetch("/api/auth/send-code", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, purpose }),
+        });
+        const j = await readApiJson(r);
+        if (!r.ok || !(j.ok || j.success)) {
+          err.textContent = j.error || "发送失败";
+          btn.disabled = false;
+          return;
+        }
+        if (j.message) {
+          hint.textContent = j.message;
+          hint.classList.add("is-on");
+        } else {
+          hint.textContent = "验证码已发送（6 位），请点开邮件查看";
+          hint.classList.add("is-on");
+        }
+        // SMTP 失败回显时：自动填入验证码并提示
+        const echo = j.code || j.dev_code;
+        if (echo) {
+          document.getElementById("code").value = echo;
+          hint.textContent = (j.message || "验证码") + "：" + echo;
+          hint.classList.add("is-on");
+        }
+        setCodeCooldown(60);
+        btn.disabled = false;
+      } catch (ex) {
+        err.textContent = "网络错误：" + (ex.message || ex);
+        btn.disabled = false;
+      }
+    });
+
+    (async () => {
+      try {
+        const r = await fetch("/api/auth/me", { credentials: "same-origin" });
+        const j = await readApiJson(r);
+        if (j.logged_in) location.replace(next.startsWith("/") ? next : "/");
+      } catch (_) {}
+    })();
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("email").value.trim().toLowerCase();
+      const password = document.getElementById("password").value;
+      const passwordConfirm = document.getElementById("passwordConfirm").value;
+      const username = document.getElementById("username").value.trim();
+      const code = document.getElementById("code").value.trim();
+      const err = document.getElementById("err");
+      const btn = document.getElementById("btn");
+      err.textContent = "";
+      if (!email || !password) {
+        err.textContent = mode === "reset" ? "请输入邮箱和新密码" : "请输入邮箱和密码";
+        return;
+      }
+      if (mode === "register" && !username) {
+        err.textContent = "请输入账号名";
+        return;
+      }
+      if ((mode === "register" || mode === "reset") && !code) {
+        err.textContent = "请先获取并填写邮箱验证码";
+        return;
+      }
+      if (mode === "reset" && password !== passwordConfirm) {
+        err.textContent = "两次输入的新密码不一致";
+        return;
+      }
+      const busyText =
+        mode === "register" ? "验证注册中…" : mode === "reset" ? "重置中…" : "登录中…";
+      const idleText =
+        mode === "register" ? "验证并注册" : mode === "reset" ? "验证并重置密码" : "登录并进入";
+      btn.disabled = true;
+      btn.textContent = busyText;
+      try {
+        const url =
+          mode === "register"
+            ? "/api/auth/register"
+            : mode === "reset"
+              ? "/api/auth/reset-password"
+              : "/api/auth/login";
+        const body =
+          mode === "register"
+            ? { username, email, password, code }
+            : mode === "reset"
+              ? { email, password, password_confirm: passwordConfirm, code }
+              : { email, password };
+        const r = await fetch(url, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const j = await readApiJson(r);
+        if (!r.ok || !(j.ok || j.success)) {
+          err.textContent =
+            j.error ||
+            (mode === "register" ? "注册失败" : mode === "reset" ? "重置失败" : "登录失败");
+          return;
+        }
+        if (mode === "reset") {
+          err.style.color = "var(--ok, #0d7a4e)";
+          err.textContent = j.message || "密码已重置，请使用新密码登录";
+          setMode("login");
+          document.getElementById("password").value = "";
+          document.getElementById("passwordConfirm").value = "";
+          document.getElementById("code").value = "";
+          document.getElementById("err").style.color = "var(--ok, #0d7a4e)";
+          document.getElementById("err").textContent = j.message || "密码已重置，请使用新密码登录";
+          return;
+        }
+        // 管理员账号优先进入 /admin；否则尊重 ?next=，默认首页
+        const dest =
+          (j.redirect && String(j.redirect).startsWith("/") && j.redirect) ||
+          (next.startsWith("/") ? next : "/");
+        location.replace(dest);
+      } catch (ex) {
+        err.textContent = "网络错误：" + (ex.message || ex);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = idleText;
+      }
+    });
+  </script>
+</body>
+</html>

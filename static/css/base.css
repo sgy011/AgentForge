@@ -1,0 +1,60 @@
+/**
+ * AgentForge 前端尺寸规范（开发/本机/服务器统一）
+ *
+ * 原则：
+ * 1. 禁止用整页 zoom / transform scale 适配分辨率
+ * 2. 禁止 document.documentElement.style.fontSize 随 innerWidth 变化
+ * 3. html 根字号固定 16px；布局用 max-width + 流式，不靠 vw 整体缩放
+ * 4. 间距/圆角/控件高度优先用 px；字号可用 rem（相对固定 16px）或 px
+ * 5. 真小屏用 @media 改布局（藏侧栏、单列），不要把 PC 版缩小塞进手机
+ *
+ * 验收：Chrome Zoom=100%；至少测 1920 / 1440 / 1366 / 768；
+ *       getComputedStyle(document.documentElement).fontSize === "16px"
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+}
+@supports (-webkit-text-size-adjust: 100%) {
+  html { -webkit-text-size-adjust: 100%; }
+}
+@supports (text-size-adjust: 100%) {
+  html { text-size-adjust: 100%; }
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 禁止后续脚本把根字号绑到屏幕宽度（防御性注释；页面脚本也应遵守） */
+/* BAD: document.documentElement.style.fontSize = window.innerWidth / 100 + 'px' */

@@ -1,0 +1,32 @@
+{
+  "quiz_id": "interview_basics_v1",
+  "title": "模拟面试基础前后测",
+  "pass_score": 0.75,
+  "tags": ["interview", "实训"],
+  "questions": [
+    {
+      "id": "q1",
+      "prompt": "面试回答建议用什么结构组织项目经历？（填：STAR / SWOT / SMART）",
+      "answer": "STAR",
+      "aliases": ["star", "Situation-Task-Action-Result", "情境任务行动结果"]
+    },
+    {
+      "id": "q2",
+      "prompt": "追问「失败重试怎么做」时，应优先补充哪类信息？",
+      "answer": "具体机制",
+      "aliases": ["实现细节", "策略", "重试策略", "机制与边界", "具体做法"]
+    },
+    {
+      "id": "q3",
+      "prompt": "结束评分报告不应再做什么？",
+      "answer": "出题",
+      "aliases": ["生成面试题", "再出一套题", "出面试题", "继续出题"]
+    },
+    {
+      "id": "q4",
+      "prompt": "断线后续面应优先从哪里恢复题目与进度？",
+      "answer": "服务端会话",
+      "aliases": ["session.json", "账号会话", "服务端", "服务器草稿", "interview/session"]
+    }
+  ]
+}

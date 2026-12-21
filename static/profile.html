@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="/static/js/csrf-shim.js?v=20261002"></script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>个人能力分析 · AgentForge</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo/agentforge-mark.svg?v=20260321" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/shell.css" />
+  <style>
+    .wrap { width: 100%; max-width: none; margin: 0; padding: 0; }
+    .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+    h1 { font-family: var(--font-serif); font-size: 1.85rem; font-weight: 500; margin: 0; letter-spacing: -.02em; }
+    h1 em { font-style: italic; color: var(--teal); }
+    .back { color: var(--teal); text-decoration: none; font-weight: 600; font-size: 1.05rem; }
+    .lead { color: var(--muted); margin: 0 0 20px; font-size: 1.02rem; line-height: 1.55; max-width: 56em; }
+    section {
+      background: var(--porcelain); border: 1px solid var(--line); border-radius: 16px;
+      padding: 22px 24px; box-shadow: var(--shadow-soft); margin-bottom: 16px;
+    }
+    section h2 { margin: 0 0 8px; font-size: 1.2rem; font-weight: 650; }
+    section p.hint { margin: 0 0 14px; color: var(--muted); font-size: .95rem; line-height: 1.5; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    button {
+      appearance: none; border: none; cursor: pointer; font: inherit; font-weight: 600;
+      padding: 11px 18px; border-radius: 999px; background: var(--teal); color: #fff;
+    }
+    button.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    #status { margin: 0 0 10px; font-size: .95rem; color: var(--muted); min-height: 1.2em; }
+    #status.err { color: #a33; }
+    .radar-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.05fr);
+      gap: 20px 28px;
+      align-items: start;
+      margin-top: 4px;
+    }
+    @media (max-width: 820px) {
+      .radar-grid { grid-template-columns: 1fr; }
+    }
+    .radar-left { min-width: 0; }
+    .radar-wrap { display: flex; justify-content: center; padding: 8px 0 4px; }
+    .radar-svg .axis-label { font-size: 12px; fill: var(--ink); font-family: var(--font-sans); }
+    .radar-svg .axis-value { font-size: 11px; fill: var(--teal-deep); font-weight: 600; }
+    .meta { text-align: center; color: var(--muted); font-size: .92rem; margin: 0 0 8px; }
+    .scores {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-top: 10px; font-size: .95rem;
+    }
+    .scores span { color: var(--muted); }
+    .scores b { font-weight: 650; }
+    .suggest-panel {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 16px 12px;
+      background: linear-gradient(180deg, rgba(10,143,122,.05), rgba(255,255,255,.7));
+      min-height: 280px;
+    }
+    .suggest-panel h3 {
+      margin: 0 0 6px; font-size: 1.05rem; font-weight: 650;
+    }
+    .suggest-panel .sub {
+      margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.45;
+    }
+    .suggest-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+    .suggest-list li {
+      padding: 10px 12px; border-radius: 10px; background: #fff;
+      border: 1px solid var(--line);
+    }
+    .suggest-list .row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px;
+    }
+    .suggest-list .dim { font-weight: 650; font-size: .95rem; }
+    .suggest-list .badge {
+      font-size: .75rem; font-weight: 650; padding: 2px 8px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge.low { background: var(--amber-wash); color: var(--amber); }
+    .badge.mid { background: rgba(10,143,122,.12); color: var(--teal-deep); }
+    .badge.high { background: rgba(21,32,40,.06); color: var(--muted); }
+    .suggest-list .score { font-size: .82rem; color: var(--muted); margin-left: 6px; font-weight: 500; }
+    .suggest-list .advice { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--ink); }
+    .suggest-empty { color: var(--muted); font-size: .92rem; margin: 8px 0 0; }
+    .hist { list-style: none; margin: 16px 0 0; padding: 0; }
+    .hist li {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+      margin-bottom: 8px; cursor: pointer; transition: background .15s;
+    }
+    .hist li:hover, .hist li.active { background: var(--teal-wash); border-color: rgba(10,143,122,.28); }
+    .hist .t { font-weight: 600; }
+    .hist .d { font-size: .88rem; color: var(--muted); margin-top: 2px; }
+    .top-actions { display: flex; gap: 14px; align-items: center; }
+    .back--muted { color: var(--muted); }
+    section h2.hist-title { margin-top: 24px; font-size: 1.05rem; }
+  </style>
+</head>
+  <link rel="stylesheet" href="/static/shell.css" />
+  <style>
+    :root { --amber: #b45309; --amber-wash: rgba(180,83,9,.1); }
+    .wrap { width: 100%; max-width: none; margin: 0; padding: 0; }
+    .top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+    h1 { font-family: var(--font-serif); font-size: 1.85rem; font-weight: 500; margin: 0; letter-spacing: -.02em; }
+    h1 em { font-style: italic; color: var(--teal); }
+    .back { color: var(--teal); text-decoration: none; font-weight: 600; font-size: 1.05rem; }
+    .lead { color: var(--muted); margin: 0 0 20px; font-size: 1.02rem; line-height: 1.55; max-width: 56em; }
+    section {
+      background: var(--porcelain); border: 1px solid var(--line); border-radius: 16px;
+      padding: 22px 24px; box-shadow: var(--shadow-soft); margin-bottom: 16px;
+    }
+    section h2 { margin: 0 0 8px; font-size: 1.2rem; font-weight: 650; }
+    section p.hint { margin: 0 0 14px; color: var(--muted); font-size: .95rem; line-height: 1.5; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+    button {
+      appearance: none; border: none; cursor: pointer; font: inherit; font-weight: 600;
+      padding: 11px 18px; border-radius: 999px; background: var(--teal); color: #fff;
+    }
+    button.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    #status { margin: 0 0 10px; font-size: .95rem; color: var(--muted); min-height: 1.2em; }
+    #status.err { color: #a33; }
+    .radar-grid {
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.05fr);
+      gap: 20px 28px;
+      align-items: start;
+      margin-top: 4px;
+    }
+    @media (max-width: 820px) {
+      .radar-grid { grid-template-columns: 1fr; }
+    }
+    .radar-left { min-width: 0; }
+    .radar-wrap { display: flex; justify-content: center; padding: 8px 0 4px; }
+    .radar-svg .axis-label { font-size: 12px; fill: var(--ink); font-family: var(--font-sans); }
+    .radar-svg .axis-value { font-size: 11px; fill: var(--teal-deep); font-weight: 600; }
+    .meta { text-align: center; color: var(--muted); font-size: .92rem; margin: 0 0 8px; }
+    .scores {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-top: 10px; font-size: .95rem;
+    }
+    .scores span { color: var(--muted); }
+    .scores b { font-weight: 650; }
+    .suggest-panel {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px 16px 12px;
+      background: linear-gradient(180deg, rgba(10,143,122,.05), rgba(255,255,255,.7));
+      min-height: 280px;
+    }
+    .suggest-panel h3 {
+      margin: 0 0 6px; font-size: 1.05rem; font-weight: 650;
+    }
+    .suggest-panel .sub {
+      margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.45;
+    }
+    .suggest-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+    .suggest-list .row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px;
+    }
+    .suggest-list .dim { font-weight: 650; font-size: .95rem; }
+    .suggest-list .badge {
+      font-size: .75rem; font-weight: 650; padding: 2px 8px; border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge.low { background: var(--amber-wash); color: var(--amber); }
+    .badge.mid { background: rgba(10,143,122,.12); color: var(--teal-deep); }
+    .badge.high { background: rgba(21,32,40,.06); color: var(--muted); }
+    .suggest-list .score { font-size: .82rem; color: var(--muted); margin-left: 6px; font-weight: 500; }
+    .suggest-list .advice { margin: 0; font-size: .9rem; line-height: 1.5; color: var(--ink); }
+    .suggest-empty { color: var(--muted); font-size: .92rem; margin: 8px 0 0; }
+    .hist { list-style: none; margin: 16px 0 0; padding: 0; }
+    .hist li {
+      padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line);
+      margin-bottom: 8px; cursor: pointer; transition: background .15s;
+    }
+    .hist li:hover, .hist li.active { background: var(--teal-wash); border-color: rgba(10,143,122,.28); }
+    .hist .t { font-weight: 600; }
+    .hist .d { font-size: .88rem; color: var(--muted); margin-top: 2px; }
+    .top-actions { display: flex; gap: 14px; align-items: center; }
+    .back--muted { color: var(--muted); }
+    section h2.hist-title { margin-top: 24px; font-size: 1.05rem; }
+  </style>
+</head>
+<body class="shell">
+  <div class="shell-page">
+    <div class="top">
+      <h1>个人能力分析 · <em>六维雷达</em></h1>
+      <div class="top-actions">
+        <a class="back" href="/">← 返回对话</a>
+        <a class="back back--muted" href="#" id="btnLogout">退出</a>
+      </div>
+    </div>
+    <p class="lead">展示智能体对话中项目分析的综合六维能力雷达，右侧为针对性提升建议。</p>
+
+    <section id="radar">
+      <div class="actions">
+        <button type="button" id="btnRefresh" class="secondary">刷新雷达</button>
+      </div>
+      <div id="status"></div>
+      <h2>个人能力雷达</h2>
+      <p class="hint" id="radarHint">完成项目分析后将在此展示六维能力雷达。</p>
+      <p class="meta" id="radarMeta"></p>
+      <div class="radar-grid">
+        <div class="radar-left">
+          <div class="radar-wrap" id="radarHost"></div>
+          <div class="scores" id="scoreList"></div>
+        </div>
+        <aside class="suggest-panel" aria-label="提升建议">
+          <h3>提升建议</h3>
+          <p class="sub" id="suggestSub">按当前雷达分数生成，弱项优先。</p>
+          <ul class="suggest-list" id="suggestList"></ul>
+          <p class="suggest-empty" id="suggestEmpty" hidden>暂无评分，完成项目分析后可生成建议。</p>
+        </aside>
+      </div>
+      <h2 class="hist-title">历史项目</h2>
+      <ul class="hist" id="histList"></ul>
+    </section>
+  </div>
+  <script>
+    const DIMS = ["技术深度","工程规范","业务表达","创新亮点","文档完整度","可落地性"];
+    let currentRadar = null;
+
+    function setStatus(msg, err) {
+      const el = document.getElementById("status");
+      el.textContent = msg || "";
+      el.className = err ? "err" : "";
+    }
+
+    function drawRadar(labels, values, size = 300) {
+      const n = labels.length;
+      const cx = size / 2, cy = size / 2, r = size * 0.36;
+      const levels = [0.25, 0.5, 0.75, 1];
+      function pt(i, scale, val) {
+        const angle = (Math.PI * 2 * i) / Math.max(n, 1) - Math.PI / 2;
+        const dist = r * scale * (val / 100);
+        return [cx + dist * Math.cos(angle), cy + dist * Math.sin(angle)];
+      }
+      function poly(scale, vals) {
+        return Array.from({ length: n }, (_, i) => {
+          const [x, y] = vals ? pt(i, 1, vals[i] ?? 0) : (() => {
+            const angle = (Math.PI * 2 * i) / Math.max(n, 1) - Math.PI / 2;
+            return [cx + r * scale * Math.cos(angle), cy + r * scale * Math.sin(angle)];
+          })();
+          return `${x},${y}`;
+        }).join(" ");
+      }
+      let grid = levels.map((lv) =>
+        `<polygon points="${poly(lv)}" fill="none" stroke="rgba(21,32,40,.12)" stroke-width="1"/>`
+      ).join("");
+      let axes = "";
+      let labelsSvg = "";
+      for (let i = 0; i < n; i++) {
+        const angle = (Math.PI * 2 * i) / Math.max(n, 1) - Math.PI / 2;
+        const x2 = cx + r * Math.cos(angle), y2 = cy + r * Math.sin(angle);
+        const lx = cx + (r + 26) * Math.cos(angle), ly = cy + (r + 26) * Math.sin(angle);
+        axes += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="rgba(21,32,40,.16)" stroke-width="1"/>`;
+        labelsSvg += `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" class="axis-label">${labels[i]}</text>`;
+        labelsSvg += `<text x="${lx}" y="${ly + 14}" text-anchor="middle" class="axis-value">${Math.round(values[i] ?? 0)}</text>`;
+      }
+      const data = poly(1, values);
+      return `<svg class="radar-svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+        ${grid}${axes}
+        <polygon points="${data}" fill="rgba(10,143,122,.22)" stroke="#0a8f7a" stroke-width="2"/>
+        ${labelsSvg}
+      </svg>`;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+    }
+
+    function badgeClass(level) {
+      if (level === "优先提升") return "low";
+      if (level === "巩固加强") return "mid";
+      return "high";
+    }
+
+    function buildSuggestionsLocal(scoresObj) {
+      const ADVICE = {
+        "技术深度": {
+          low: "补齐核心栈原理与边界场景：挑 1 个关键模块做源码精读，并写清难点与权衡。",
+          mid: "在现有实现上增加对比实验或性能/正确性基准，用数据证明技术选择。",
+          high: "沉淀可复用的技术决策记录（ADR），并带教他人复现关键路径。",
+        },
+        "工程规范": {
+          low: "统一目录、依赖与配置；补 README、.env.example、基础 lint/格式化。",
+          mid: "补齐单元/集成测试与 CI 门禁，关键路径至少可一键跑通。",
+          high: "完善可观测性（日志分级、错误码）与发布回滚检查清单。",
+        },
+        "业务表达": {
+          low: "用一页说明写清用户、场景、输入输出与成功标准，避免只讲技术细节。",
+          mid: "补充用户故事与演示脚本，能在 3 分钟内讲清价值与流程。",
+          high: "准备答辩追问话术：竞品差异、边界条件、失败兜底。",
+        },
+        "创新亮点": {
+          low: "明确相对常规方案的差异点：数据、交互或算法上至少一项可验证创新。",
+          mid: "把亮点做成可演示对比（前后效果/消融），并量化收益。",
+          high: "扩展到可迁移场景，写清适用边界与复用方式。",
+        },
+        "文档完整度": {
+          low: "补齐安装运行、目录说明与接口/数据格式文档，保证新人可按文档跑通。",
+          mid: "补充架构图、数据流与常见问题；关键配置用表格列出。",
+          high: "维护变更日志与验收清单，文档与代码同步更新。",
+        },
+        "可落地性": {
+          low: "收敛最小可运行闭环：固定环境、一键启动、样例数据与预期结果。",
+          mid: "补部署说明与失败恢复步骤，验证真实数据/真实机环境下的稳定性。",
+          high: "明确运维指标与迭代节奏，形成可持续交付节奏。",
+        },
+      };
+      return DIMS.map((d) => {
+        const score = Number(scoresObj?.[d] ?? 0);
+        let level = "保持优势", tip = "high";
+        if (score < 70) { level = "优先提升"; tip = "low"; }
+        else if (score < 85) { level = "巩固加强"; tip = "mid"; }
+        return {
+          dimension: d,
+          score: Math.round(score * 10) / 10,
+          level,
+          advice: ADVICE[d]?.[tip] || "结合项目报告中的改进路线持续迭代。",
+        };
+      }).sort((a, b) => a.score - b.score);
+    }
+
+    function renderSuggestions(list, focus) {
+      const ul = document.getElementById("suggestList");
+      const empty = document.getElementById("suggestEmpty");
+      const sub = document.getElementById("suggestSub");
+      const items = Array.isArray(list) ? list : [];
+      sub.textContent = focus
+        ? "针对当前选中项目得分，弱项优先。"
+        : "按综合雷达分数生成，弱项优先。";
+      if (!items.length) {
+        ul.innerHTML = "";
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+      ul.innerHTML = items.map((it) => {
+        const bc = badgeClass(it.level);
+        return `<li>
+          <div class="row">
+            <div><span class="dim">${escapeHtml(it.dimension)}</span>
+              <span class="score">${Math.round(it.score ?? 0)}</span></div>
+            <span class="badge ${bc}">${escapeHtml(it.level || "")}</span>
+          </div>
+          <p class="advice">${escapeHtml(it.advice || "")}</p>
+        </li>`;
+      }).join("");
+    }
+
+    function renderRadar(radar, focusScores) {
+      currentRadar = radar;
+      const host = document.getElementById("radarHost");
+      const hint = document.getElementById("radarHint");
+      const meta = document.getElementById("radarMeta");
+      const scoreList = document.getElementById("scoreList");
+      const labels = focusScores ? DIMS : (radar?.dimensions || DIMS);
+      const values = focusScores
+        ? DIMS.map((d) => focusScores[d] ?? 0)
+        : (radar?.values || DIMS.map(() => 0));
+      const count = radar?.project_count || 0;
+      if (!count && !focusScores) {
+        host.innerHTML = "";
+        hint.textContent = "暂无评分数据。可在对话中分析项目后刷新。";
+        meta.textContent = "";
+        scoreList.innerHTML = "";
+        renderSuggestions([], false);
+      } else {
+        hint.textContent = radar?.hint || "";
+        meta.textContent = focusScores
+          ? "当前选中项目得分"
+          : `聚合 ${count} 次` + (radar?.total_project_count > count ? ` / 共 ${radar.total_project_count} 条` : "");
+        host.innerHTML = drawRadar(labels, values);
+        scoreList.innerHTML = labels.map((d, i) =>
+          `<div><span>${d}</span> <b>${Math.round(values[i] ?? 0)}</b></div>`
+        ).join("");
+        const suggest = focusScores
+          ? buildSuggestionsLocal(focusScores)
+          : (radar?.suggestions || buildSuggestionsLocal(
+              Object.fromEntries(labels.map((d, i) => [d, values[i] ?? 0]))
+            ));
+        renderSuggestions(suggest, !!focusScores);
+      }
+      const hist = document.getElementById("histList");
+      const items = radar?.history || [];
+      hist.innerHTML = items.length
+        ? items.map((it) =>
+            `<li data-id="${it.id}"><div class="t">${escapeHtml(it.title || "项目")}
+               <span style="font-size:.82rem;font-weight:500;color:var(--muted);margin-left:8px">${escapeHtml(it.source_label || "")}</span></div>
+             <div class="d">${escapeHtml(it.created_at || "")}</div></li>`
+          ).join("")
+        : `<li style="cursor:default;opacity:.7">暂无历史</li>`;
+      hist.querySelectorAll("li[data-id]").forEach((li) => {
+        li.onclick = () => {
+          hist.querySelectorAll("li").forEach((x) => x.classList.remove("active"));
+          li.classList.add("active");
+          const id = li.getAttribute("data-id");
+          const item = items.find((x) => String(x.id) === String(id));
+          if (item?.scores && Object.keys(item.scores).length) renderRadar(radar, item.scores);
+        };
+      });
+    }
+
+    async function refresh() {
+      setStatus("加载中…");
+      const r = await fetch("/api/profile/radar");
+      const j = await r.json();
+      if (!j.ok) { setStatus(j.error || "加载失败", true); return; }
+      setStatus("");
+      renderRadar(j.radar);
+    }
+
+    document.getElementById("btnRefresh").onclick = () => refresh().catch((e) => setStatus(String(e), true));
+    document.getElementById("btnLogout")?.addEventListener("click", async (e) => {
+      e.preventDefault();
+      try { await fetch("/api/auth/logout", { method: "POST" }); } catch (_) {}
+      location.href = "/login";
+    });
+    refresh().catch(() => {});
+  </script>
+</body>
+</html>

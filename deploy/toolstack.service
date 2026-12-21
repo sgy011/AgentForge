@@ -1,0 +1,52 @@
+# AgentForge systemd 单元（阶段 1 · P1-11 内存容量天花板 / 崩溃自愈）
+# 安装：cp deploy/toolstack.service /etc/systemd/system/toolstack.service
+#       systemctl daemon-reload && systemctl enable --now toolstack
+#
+# 关键点
+#   MemoryMax=1400M   —— 2核2G 机器上给 Co-Sight/Chromium 留出余量，
+#                        超限由内核 OOM 收口在**本服务**，不拖垮整机
+#   MemoryHigh=1200M  —— 软阈值，先触发回收而不是直接杀
+#   Restart=on-failure + RestartSec —— 崩溃后 5 秒自动拉起
+#   --no-server-header —— 隐藏 uvicorn 版本指纹（中间件删不掉这个头）
+#
+# 2 核 2G 机器建议 worker 数 = 2；升到 4GB 内存后可考虑 4 worker，
+# 但必须先复盘单 worker 常驻内存（实测约 330MB）再调。
+
+[Unit]
+Description=AgentForge Agent Service (uvicorn)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/toolstack
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONIOENCODING=utf-8
+Environment=PYTHONUTF8=1
+ExecStart=/opt/toolstack/.venv/bin/python -m uvicorn asgi:app \
+    --host 0.0.0.0 --port 5500 --workers 2 \
+    --no-server-header --timeout-keep-alive 20 --proxy-headers
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=20
+
+# —— 资源上限保护 ——
+MemoryHigh=1200M
+MemoryMax=1400M
+TasksMax=1024
+
+# —— 日志（systemd journal + 应用自身 logs/server.log 双写）——
+StandardOutput=append:/opt/toolstack/logs/stdout.log
+StandardError=append:/opt/toolstack/logs/stderr.log
+
+# —— 基础加固 ——
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=false
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

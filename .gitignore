@@ -1,0 +1,45 @@
+# —— 密钥与本地配置（绝不提交）——
+.env
+.env.*
+!.env.example
+!.env*.example
+*.pem
+*.key
+!*example*.key
+credentials.json
+secrets.json
+# workspace 全部是运行时数据（用户上传、账号库、社区库、附件、Cookie、KB 缓存），
+# 一律不进版本库；如需保留目录结构，用 !workspace/*/.gitkeep 白名单。
+workspace/
+.workbuddy/
+!workspace/uploads/.gitkeep
+!workspace/downloads/.gitkeep
+__pycache__/
+*.pyc
+.Python
+.venv/
+venv/
+logs/
+*.log
+*.log.*
+dist/
+backups/
+test-results/*.png
+test-results/*.json
+test-results/*.html
+.playwright-cli/
+.pytest_cache/
+.ssh_tmp/
+/.j*.xml
+llm_dbg.txt
+output/
+working_inspect*.py
+working_verify.py
+docs/guide-shots-v2/_*.txt
+docs/guide-shots-v2/_*.json
+_vendorize.py
+_patch_vendor_imports.py
+_fix_research_softunis.py
+.bak_*
+*.bak
+

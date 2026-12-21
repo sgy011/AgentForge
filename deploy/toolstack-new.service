@@ -1,0 +1,34 @@
+# AgentForge on dedicated new host — listen :5000 (do not touch any :5500 service)
+# Install:
+#   cp deploy/toolstack-new.service /etc/systemd/system/toolstack.service
+#   systemctl daemon-reload && systemctl enable --now toolstack
+
+[Unit]
+Description=AgentForge AI Studio (uvicorn :5000)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/boot/SGY/ToolStack
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONIOENCODING=utf-8
+Environment=PYTHONUTF8=1
+Environment=AGENT_PORT=5000
+ExecStart=/boot/SGY/ToolStack/.venv/bin/python -m uvicorn asgi:app --host 0.0.0.0 --port 5000 --workers 2 --no-server-header --timeout-keep-alive 20 --proxy-headers
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+MemoryHigh=1800M
+MemoryMax=2200M
+TasksMax=512
+StandardOutput=append:/boot/SGY/ToolStack/logs/server.log
+StandardError=append:/boot/SGY/ToolStack/logs/server.log
+NoNewPrivileges=true
+PrivateTmp=false
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

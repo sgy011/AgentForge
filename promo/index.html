@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>AgentForge · 人工智能学习与智能体工坊</title>
+  <meta name="description" content="AgentForge：人工智能学习专栏 + 智能体工坊。要闻、项目跟踪与动态前沿帮你抓住重点；对话调工具出交付物；社区互评、面试答辩一条路径走完。" />
+  <link rel="icon" type="image/svg+xml" href="./assets/agentforge-mark.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #122029;
+      --ink-soft: #2f4654;
+      --muted: #5a7080;
+      --line: rgba(18, 32, 41, 0.1);
+      --teal: #0a8f7a;
+      --teal-deep: #056b5c;
+      --teal-mid: #0d9f88;
+      --wash: rgba(10, 143, 122, 0.08);
+      --bg-top: #f4f9fa;
+      --bg-mid: #e8f0f2;
+      --bg-low: #dce9ed;
+      --bg-accent: #d2e4ea;
+      --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+      --font-sans: Outfit, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --max: 1280px;
+      --chrome: #1a2c36;
+      --fs: 18px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html {
+      font-size: var(--fs);
+      scroll-behavior: smooth;
+      scrollbar-gutter: stable;
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+    @supports (scrollbar-width: thin) {
+      html { scrollbar-width: thin; }
+    }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+      background:
+        radial-gradient(ellipse 110% 85% at 50% -8%, #fafcfd 0%, transparent 52%),
+        radial-gradient(ellipse 80% 65% at 100% 100%, rgba(186, 210, 218, 0.55) 0%, transparent 58%),
+        radial-gradient(ellipse 70% 55% at 0% 85%, rgba(194, 216, 223, 0.4) 0%, transparent 50%),
+        linear-gradient(168deg, var(--bg-top) 0%, var(--bg-mid) 42%, var(--bg-low) 78%, var(--bg-accent) 100%);
+      background-attachment: fixed;
+    }
+    a { color: inherit; text-decoration: none; }
+    img { max-width: 100%; height: auto; display: block; }
+
+    .atmosphere {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.28) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.28) 1px, transparent 1px);
+      background-size: 56px 56px;
+      -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 20%, #000 10%, transparent 72%);
+      mask-image: radial-gradient(ellipse 75% 60% at 50% 20%, #000 10%, transparent 72%);
+      opacity: 0.5;
+    }
+    .wrap {
+      position: relative; z-index: 1;
+      width: min(var(--max), calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    /* —— Hero poster (full-bleed, light) —— */
+    .hero {
+      position: relative;
+      isolation: isolate;
+      /* 首屏严格占满一页视口 */
+      height: 100vh; height: 100dvh; height: 100svh;
+      min-height: 100vh; min-height: 100dvh; min-height: 100svh;
+      max-height: 100vh; max-height: 100dvh; max-height: 100svh;
+      display: flex; flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+      color: var(--ink);
+      box-sizing: border-box;
+    }
+    .hero-stage {
+      position: absolute; inset: -2%; z-index: 0;
+      overflow: hidden;
+      background: #e8f2f4;
+    }
+    .hero-stage img {
+      width: 100%; height: 100%;
+      object-fit: cover; object-position: 72% 48%;
+      transform: scale(1.06);
+      animation: ken 32s var(--ease) infinite alternate;
+      filter: saturate(1.06) contrast(1.02) brightness(1.04) blur(2.5px);
+    }
+    .hero-veil {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        linear-gradient(105deg,
+          rgba(247, 251, 252, 0.97) 0%,
+          rgba(247, 251, 252, 0.92) 28%,
+          rgba(247, 251, 252, 0.55) 48%,
+          rgba(247, 251, 252, 0.18) 68%,
+          rgba(232, 242, 244, 0.12) 100%),
+        linear-gradient(180deg,
+          rgba(244, 249, 250, 0.4) 0%,
+          transparent 18%,
+          transparent 82%,
+          rgba(232, 242, 244, 0.5) 100%);
+    }
+    .hero-grain {
+      position: absolute; inset: 0; z-index: 2; pointer-events: none;
+      opacity: 0.55;
+      background-image:
+        radial-gradient(circle at 16% 40%, rgba(10, 143, 122, 0.12), transparent 42%),
+        radial-gradient(circle at 90% 20%, rgba(120, 180, 200, 0.16), transparent 36%),
+        linear-gradient(rgba(18, 32, 41, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(18, 32, 41, 0.03) 1px, transparent 1px);
+      background-size: auto, auto, 52px 52px, 52px 52px;
+      -webkit-mask-image: linear-gradient(95deg, #000 0%, #000 48%, transparent 88%);
+      mask-image: linear-gradient(95deg, #000 0%, #000 48%, transparent 88%);
+      animation: drift 18s linear infinite;
+    }
+    .hero-orbit {
+      position: absolute; z-index: 2; pointer-events: none;
+      width: min(48vw, 560px); height: min(48vw, 560px);
+      right: -6%; top: 10%;
+      border-radius: 50%;
+      border: 1px solid rgba(10, 143, 122, 0.14);
+      box-shadow:
+        inset 0 0 0 1px rgba(10, 143, 122, 0.04),
+        0 0 72px rgba(10, 143, 122, 0.07);
+      animation: spin 70s linear infinite;
+      opacity: 0.85;
+    }
+    .hero-orbit::before,
+    .hero-orbit::after {
+      content: "";
+      position: absolute; border-radius: 50%;
+      border: 1px solid rgba(10, 143, 122, 0.1);
+    }
+    .hero-orbit::before { inset: 14%; }
+    .hero-orbit::after { inset: 30%; border-style: dashed; }
+    .hero .wrap {
+      position: relative; z-index: 3;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      width: min(var(--max), calc(100% - 48px));
+      padding: clamp(24px, 4vh, 40px) 0;
+      box-sizing: border-box;
+      min-height: 0;
+    }
+    .hero-copy {
+      position: relative;
+      max-width: min(860px, 100%);
+      width: 100%;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: clamp(16px, 2.8vh, 30px);
+      min-height: 0;
+      padding: 0 0 clamp(48px, 8vh, 72px);
+      box-sizing: border-box;
+    }
+    .brand-lockup {
+      display: flex; align-items: center; gap: clamp(14px, 1.6vw, 22px);
+      margin: 0;
+      animation: rise 0.85s var(--ease) both;
+    }
+    .brand-mark {
+      width: clamp(72px, 7vw, 96px); height: clamp(72px, 7vw, 96px);
+      border-radius: clamp(16px, 1.5vw, 22px); object-fit: contain;
+      flex: 0 0 auto;
+      box-shadow: 0 12px 28px rgba(4,26,40,0.16), 0 3px 8px rgba(4,26,40,0.08);
+      animation: floaty 5.5s var(--ease) infinite;
+    }
+    .brand-name {
+      margin: 0;
+      font-family: var(--font-serif);
+      /* rem 为主，弱化 vw，避免 Chrome/Edge 滚动条宽度导致字号差 */
+      font-size: clamp(3.1rem, 2.4rem + 2.4vw, 4.75rem);
+      font-weight: 700; font-style: italic;
+      letter-spacing: -0.03em; line-height: 0.92;
+      color: var(--teal-deep);
+    }
+    .brand-sub {
+      margin: clamp(8px, 1.2vh, 12px) 0 0;
+      font-size: clamp(0.78rem, 0.7rem + 0.25vw, 0.9rem);
+      font-weight: 600;
+      letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted);
+    }
+    .hero h2 {
+      margin: 0; max-width: 18em;
+      font-size: clamp(1.55rem, 1.25rem + 1vw, 2.35rem);
+      font-weight: 600; letter-spacing: -0.02em; line-height: 1.3;
+      color: var(--ink);
+      animation: rise 0.9s var(--ease) 0.08s both;
+    }
+    .hero .lead {
+      margin: 0; max-width: 42em;
+      font-size: clamp(1.08rem, 1rem + 0.32vw, 1.28rem);
+      line-height: 1.62; color: var(--ink-soft); font-weight: 500;
+      animation: rise 0.95s var(--ease) 0.14s both;
+    }
+    .cta-row {
+      display: flex; flex-wrap: wrap; gap: 14px;
+      margin: 0;
+      animation: rise 1s var(--ease) 0.2s both;
+    }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: clamp(52px, 6.5vh, 60px); padding: 0 clamp(28px, 3vw, 36px); border-radius: 999px;
+      font: inherit; font-size: clamp(1rem, 0.95rem + 0.2vw, 1.1rem); font-weight: 700;
+      border: 1px solid transparent; cursor: pointer;
+      transition: transform 0.2s var(--ease), box-shadow 0.2s, background 0.2s, border-color 0.2s;
+    }
+    .btn:focus-visible {
+      outline: 2px solid var(--teal-mid);
+      outline-offset: 3px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--teal-mid), var(--teal-deep));
+      color: #f0fffb; box-shadow: 0 10px 28px rgba(5,107,92,0.28);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(5,107,92,0.34); }
+    .btn-primary .btn-arrow {
+      display: inline-block; transition: transform 0.2s var(--ease);
+    }
+    .btn-primary:hover .btn-arrow { transform: translateX(3px); }
+    .btn-ghost {
+      background: rgba(255,255,255,0.85);
+      border-color: rgba(18,32,41,0.12);
+      color: var(--ink-soft);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+    .btn-ghost:hover { background: #fff; transform: translateY(-1px); }
+    .scroll-cue {
+      position: absolute;
+      left: 0;
+      bottom: clamp(8px, 2vh, 20px);
+      margin: 0;
+      padding-top: 0;
+      font-size: 0.95rem; font-weight: 600;
+      letter-spacing: 0.04em; color: var(--muted);
+      animation: rise 1.1s var(--ease) 0.35s both, pulse 2.8s ease-in-out 1.2s infinite;
+    }
+    .scroll-cue a {
+      color: inherit;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .scroll-cue a::after {
+      content: "";
+      width: 6px; height: 6px;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(45deg);
+      opacity: 0.75;
+    }
+
+    /* —— 产品总览 —— */
+    .overview {
+      padding: 48px 0 44px;
+      border-top: 1px solid rgba(18, 32, 41, 0.06);
+    }
+    .path {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .path li {
+      position: relative;
+      padding: 18px 16px 16px;
+      background: rgba(255,255,255,0.78);
+      border: 1px solid rgba(18,32,41,0.08);
+      border-radius: 14px;
+      opacity: 0; transform: translateY(16px);
+      transition: opacity 0.7s var(--ease), transform 0.7s var(--ease), border-color 0.2s, box-shadow 0.2s;
+    }
+    .path li.is-in { opacity: 1; transform: none; }
+    .path li:hover {
+      border-color: rgba(10,143,122,0.28);
+      box-shadow: 0 12px 28px rgba(15,40,55,0.08);
+    }
+    .path li:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 50%; right: -9px;
+      width: 6px; height: 6px; z-index: 1;
+      border-top: 1.5px solid rgba(10, 143, 122, 0.35);
+      border-right: 1.5px solid rgba(10, 143, 122, 0.35);
+      transform: translateY(-50%) rotate(45deg);
+      pointer-events: none;
+    }
+    .path .step {
+      display: block; margin-bottom: 8px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.14em;
+      text-transform: uppercase; color: var(--teal);
+    }
+    .path strong {
+      display: block; margin-bottom: 6px;
+      font-size: 1.05rem; font-weight: 700; color: #0f2a36;
+    }
+    .path span {
+      display: block; font-size: 0.88rem; line-height: 1.5;
+      color: var(--ink-soft); font-weight: 500;
+    }
+
+    /* —— Sections —— */
+    .band {
+      padding: 52px 0 16px;
+      border-top: 1px solid rgba(18, 32, 41, 0.05);
+    }
+    .band-head { margin-bottom: 24px; }
+    .band-head .eyebrow {
+      margin: 0 0 8px; font-size: 12px; font-weight: 700;
+      letter-spacing: 0.16em; text-transform: uppercase; color: var(--teal);
+    }
+    .band-head h3 {
+      margin: 0 0 12px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 1.35rem + 0.7vw, 2rem);
+      font-weight: 600; letter-spacing: -0.02em;
+    }
+    .band-head p {
+      margin: 0; max-width: 44em;
+      font-size: 1.05rem; line-height: 1.7; color: var(--ink-soft); font-weight: 500;
+    }
+    .band--featured {
+      padding-top: 56px;
+      background:
+        linear-gradient(180deg, rgba(10, 143, 122, 0.07) 0%, transparent 42%),
+        transparent;
+    }
+    .band--featured .band-head { margin-bottom: 16px; }
+    .band--featured .band-head p + p { margin-top: 10px; }
+    .recommend {
+      margin: 0 0 18px;
+      max-width: 46em;
+      padding: 14px 0 14px 16px;
+      border-left: 3px solid var(--teal);
+      color: var(--ink);
+      font-size: 1.08rem;
+      font-weight: 600;
+      line-height: 1.65;
+    }
+    .recommend em {
+      font-style: normal;
+      color: var(--teal-deep);
+    }
+    .path li.path-star {
+      border-color: rgba(10, 143, 122, 0.35);
+      background: linear-gradient(165deg, rgba(10, 143, 122, 0.12), rgba(255,255,255,0.9));
+      box-shadow: 0 14px 32px rgba(10, 143, 122, 0.1);
+    }
+    .path li.path-star .step { letter-spacing: 0.12em; }
+    .path li.path-star strong::after {
+      content: " · 主推";
+      margin-left: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--teal-deep);
+      vertical-align: middle;
+    }
+
+    /* 要闻 / 项目跟踪 / 动态前沿：三功能实机推荐 */
+    .feat-trio {
+      margin: 4px 0 28px;
+    }
+    .feat-trio > .fit-lead {
+      margin: 0 0 12px;
+      max-width: 48em;
+      font-size: 1.05rem;
+      line-height: 1.6;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+    .feat-trio-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .feat-trio-grid > li {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.65s var(--ease), transform 0.65s var(--ease);
+    }
+    .feat-trio-grid > li.is-in { opacity: 1; transform: none; }
+    /* 嵌套 .shot 默认 opacity:0 且不会被 IO 打上 is-in → 会留出大块空白；随父级一起显隐 */
+    .feat-trio-grid .shot {
+      margin: 0;
+      opacity: 1;
+      transform: none;
+    }
+    .feat-trio-grid > li.is-in .shot:hover {
+      transform: translateY(-3px);
+    }
+    .feat-trio-grid .shot-frame {
+      aspect-ratio: 16 / 10;
+      background: #e8eef1;
+    }
+    .feat-trio-grid .shot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      background: #fff;
+      display: block;
+    }
+    .feat-trio-grid .feat-copy {
+      padding: 0 2px;
+    }
+    .feat-trio-grid .fit-kicker {
+      display: block;
+      margin: 0 0 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--teal);
+    }
+    .feat-trio-grid strong {
+      display: block;
+      margin: 0 0 6px;
+      font-size: 1.12rem;
+      font-weight: 700;
+      color: #0f2a36;
+    }
+    .feat-trio-grid p {
+      margin: 0;
+      font-size: 0.98rem;
+      line-height: 1.55;
+      color: var(--ink-soft);
+      font-weight: 500;
+    }
+    @media (max-width: 900px) {
+      .feat-trio-grid { grid-template-columns: 1fr; gap: 18px; }
+      .feat-trio-grid .shot-frame { aspect-ratio: 16 / 9; }
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 36px;
+      align-items: center;
+      margin: 36px 0 8px;
+    }
+    .split.reverse { direction: rtl; }
+    .split.reverse > * { direction: ltr; }
+    .split.solo { grid-template-columns: 1fr; max-width: 920px; margin-left: auto; margin-right: auto; }
+
+    .copy h4 {
+      margin: 0 0 10px; font-size: 1.25rem; font-weight: 700; color: #0f2a36;
+    }
+    .copy p {
+      margin: 0 0 14px; font-size: 1rem; line-height: 1.7; color: var(--ink-soft); font-weight: 500;
+    }
+    .copy ul {
+      margin: 0; padding: 0 0 0 1.1em;
+      color: var(--ink-soft); font-size: 0.98rem; line-height: 1.7; font-weight: 500;
+    }
+    .copy li { margin: 0 0 6px; }
+
+    /* —— 截图美化：窗口外框 —— */
+    .shot {
+      margin: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid rgba(18,32,41,0.1);
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.7) inset,
+        0 22px 56px rgba(15,40,55,0.14),
+        0 6px 16px rgba(15,40,55,0.06);
+      opacity: 0; transform: translateY(22px) scale(0.985);
+      transition:
+        opacity 0.85s var(--ease),
+        transform 0.85s var(--ease),
+        box-shadow 0.3s var(--ease);
+    }
+    .shot.is-in { opacity: 1; transform: none; }
+    .shot:hover {
+      box-shadow:
+        0 1px 0 rgba(255,255,255,0.7) inset,
+        0 28px 64px rgba(15,40,55,0.18),
+        0 8px 20px rgba(15,40,55,0.08);
+      transform: translateY(-3px);
+    }
+    .shot.is-in:hover { transform: translateY(-3px); }
+    .shot-chrome {
+      display: flex; align-items: center; gap: 7px;
+      padding: 11px 14px;
+      background: linear-gradient(180deg, #243842, var(--chrome));
+      border-bottom: 1px solid rgba(0,0,0,0.2);
+    }
+    .shot-chrome i {
+      width: 9px; height: 9px; border-radius: 50%;
+      background: rgba(255,255,255,0.22);
+    }
+    .shot-chrome i:nth-child(1) { background: #ff5f57; }
+    .shot-chrome i:nth-child(2) { background: #febc2e; }
+    .shot-chrome i:nth-child(3) { background: #28c840; }
+    .shot-chrome .title {
+      margin-left: 8px; flex: 1; min-width: 0;
+      font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,0.55);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      letter-spacing: 0.02em;
+    }
+    .shot-frame {
+      position: relative;
+      background: #e8eef1;
+      overflow: hidden;
+    }
+    .shot-frame::after {
+      content: "";
+      position: absolute; inset: 0; pointer-events: none;
+      box-shadow: inset 0 0 0 1px rgba(18,32,41,0.04);
+      background: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, transparent 18%, transparent 82%, rgba(18,32,41,0.04) 100%);
+    }
+    .shot img {
+      width: 100%;
+      vertical-align: middle;
+      filter: contrast(1.04) saturate(1.05);
+    }
+    .shot figcaption {
+      padding: 10px 14px;
+      font-size: 0.78rem; color: var(--muted); font-weight: 600;
+      letter-spacing: 0.01em;
+      border-top: 1px solid var(--line);
+      background: linear-gradient(180deg, #fff, #f7fafb);
+    }
+    .shot--wide { margin-top: 8px; margin-bottom: 8px; }
+    .shot--tall .shot-frame,
+    .shot--composer .shot-frame,
+    .shot--graph .shot-frame {
+      aspect-ratio: auto;
+      background: #f0f4f6;
+    }
+    .shot--tall img,
+    .shot--composer img,
+    .shot--graph img {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      object-position: top center;
+      background: #fff;
+    }
+
+    .modes {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 4px;
+    }
+    .modes article {
+      padding: 14px 14px 12px;
+      background: var(--wash);
+      border-radius: 12px;
+      border: 1px solid rgba(10,143,122,0.12);
+    }
+    .modes article h4 {
+      margin: 0 0 8px; font-size: 1.05rem; font-weight: 700; color: var(--teal-deep);
+    }
+    .modes article p {
+      margin: 0; font-size: 0.95rem; line-height: 1.6; color: var(--ink-soft); font-weight: 500;
+    }
+
+    /* 面试区：上排桌面截图，下排双手机并排 */
+    .gallery {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 14px;
+      margin-top: 20px;
+      align-items: start;
+    }
+    .gallery > .shot .shot-frame {
+      aspect-ratio: 16 / 10;
+      background: #e8eef1;
+    }
+    .gallery > .shot img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      background: #fff;
+    }
+    .gallery-phones {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      gap: 18px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+    .gallery-phones .shot--phone {
+      max-width: 300px;
+      width: min(46vw, 300px);
+      margin: 0;
+    }
+    .gallery-phones .shot--phone .shot-frame {
+      aspect-ratio: 9 / 17;
+      max-height: 540px;
+      background: #e8eef1;
+    }
+    .gallery-phones .shot--phone img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+    }
+
+    .points {
+      list-style: none; margin: 28px 0 0; padding: 0;
+      display: grid; gap: 0;
+    }
+    .points li {
+      display: grid; grid-template-columns: 48px 1fr; gap: 4px 16px;
+      padding: 18px 0; border-bottom: 1px solid var(--line);
+      opacity: 0; transform: translateY(14px);
+      transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
+    }
+    .points li.is-in { opacity: 1; transform: none; }
+    .points .ico {
+      grid-row: span 2; width: 48px; height: 48px; border-radius: 13px;
+      background: var(--teal); color: #fff; display: grid; place-items: center;
+      font-weight: 700; font-size: 17px;
+      box-shadow: 0 8px 18px rgba(5,107,92,0.22);
+    }
+    .points strong { font-size: 1.08rem; color: #0f2a36; padding-top: 2px; }
+    .points span { color: #3d5a68; font-size: 0.98rem; line-height: 1.55; font-weight: 500; }
+
+    .closing {
+      padding: 72px 0 80px; text-align: center;
+      border-top: 1px solid rgba(18, 32, 41, 0.05);
+    }
+    .closing h3 {
+      margin: 0 0 12px; font-family: var(--font-serif); font-style: italic;
+      font-size: clamp(1.7rem, 1.45rem + 1vw, 2.25rem); color: var(--teal-deep);
+    }
+    .closing p {
+      margin: 0 auto 28px; max-width: 32em;
+      color: var(--ink-soft); font-size: 1.05rem; line-height: 1.65;
+    }
+    .closing .cta-row { justify-content: center; }
+
+    footer {
+      padding: 24px 0 36px;
+      border-top: 1px solid rgba(148,163,184,0.22);
+      text-align: center; font-size: 0.8125rem; color: #94a3b8; line-height: 1.85;
+    }
+    footer a { color: var(--teal); font-weight: 600; }
+    footer a:hover { text-decoration: underline; }
+    footer .sep { margin: 0 0.55em; opacity: 0.55; }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes floaty {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+    @keyframes ken {
+      from { transform: scale(1.06) translate3d(0, 0, 0); }
+      to { transform: scale(1.12) translate3d(-1.5%, -1%, 0); }
+    }
+    @keyframes drift {
+      from { background-position: 0 0, 0 0, 0 0, 0 0; }
+      to { background-position: 0 0, 0 0, 48px 24px, 24px 48px; }
+    }
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 900px) {
+      .path { grid-template-columns: 1fr 1fr; }
+      .path li:last-child { grid-column: 1 / -1; }
+      .path li:not(:last-child)::after { display: none; }
+      .split, .split.reverse, .gallery, .modes { grid-template-columns: 1fr; }
+      .split.reverse { direction: ltr; }
+      .gallery-phones .shot--phone { max-width: 270px; width: min(48vw, 270px); }
+      .hero {
+        height: auto; max-height: none;
+        min-height: 100svh; min-height: 100dvh;
+      }
+      .hero .wrap { justify-content: center; padding: clamp(36px, 6vh, 56px) 0; }
+      .brand-mark { width: 64px; height: 64px; border-radius: 15px; }
+      .brand-name { font-size: clamp(2.55rem, 2.15rem + 2.2vw, 3.4rem); }
+      .hero h2 { font-size: clamp(1.3rem, 1.15rem + 0.7vw, 1.75rem); }
+      .hero .lead { font-size: 1.05rem; }
+      .shot--composer .shot-frame { aspect-ratio: 16 / 7; }
+      .hero-stage img { object-position: 60% 50%; filter: saturate(1.02) brightness(1.1) blur(6px); }
+      .hero-orbit { width: 70vw; height: 70vw; right: -28%; top: -6%; opacity: 0.4; }
+      .hero-veil {
+        background:
+          linear-gradient(180deg,
+            rgba(247, 251, 252, 0.72) 0%,
+            rgba(247, 251, 252, 0.88) 42%,
+            rgba(240, 247, 248, 0.96) 100%),
+          linear-gradient(105deg,
+            rgba(247, 251, 252, 0.94) 0%,
+            rgba(247, 251, 252, 0.55) 100%);
+      }
+      .hero-copy { max-width: none; }
+    }
+    @media (max-width: 560px) {
+      .path { grid-template-columns: 1fr; }
+      .path li:last-child { grid-column: auto; }
+      .hero .lead { max-width: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .shot, .points li, .path li { opacity: 1; transform: none; }
+      .hero-stage img { transform: scale(1.08); filter: saturate(1.02) brightness(1.08) blur(5px); }
+    }
+  </style>
+</head>
+<body>
+  <div class="atmosphere" aria-hidden="true"></div>
+
+  <header class="hero">
+    <div class="hero-stage" aria-hidden="true">
+      <img src="./assets/shots/hero-bg.jpg?v=20261022d" width="1024" height="582" alt="" fetchpriority="high" />
+    </div>
+    <div class="hero-veil" aria-hidden="true"></div>
+    <div class="hero-grain" aria-hidden="true"></div>
+    <div class="hero-orbit" aria-hidden="true"></div>
+    <div class="wrap">
+      <div class="hero-copy">
+        <div class="brand-lockup">
+          <img class="brand-mark" src="./assets/agentforge-mark.png" width="72" height="72" alt="AgentForge" />
+          <div>
+            <h1 class="brand-name">AgentForge</h1>
+            <p class="brand-sub">AI Studio · 智能体工坊</p>
+          </div>
+        </div>
+        <h2>人工智能学习专栏，把专业课库装进一张图谱</h2>
+        <p class="lead">
+          从「人工智能专栏」开始：要闻抓今日重点，项目跟踪跟热门开源，论文与讲义按知识脉络铺开；
+          再进智能体工坊边学边做——面向忙、怕错过、仓库翻不完的同学。
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" id="ctaEnter" href="http://47.250.90.197:5500/login">进入平台即刻开始 <span class="btn-arrow" aria-hidden="true">→</span></a>
+          <a class="btn btn-ghost" href="#column">了解更多</a>
+        </div>
+        <p class="scroll-cue"><a href="#overview">继续了解产品</a></p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="overview" id="overview">
+      <div class="wrap">
+        <div class="band-head">
+          <p class="eyebrow">产品全貌</p>
+          <h3>五步闭环：从课堂精读到求职答辩</h3>
+          <p>
+            以「人工智能专栏」建立体系，再串起问概念、做项目、社区互评与面试答辩。
+            学得进、做得完、结果可下载可回看。QQ 邮箱即可自助注册。
+          </p>
+        </div>
+        <ol class="path">
+          <li class="reveal">
+            <span class="step">01</span>
+            <strong>问</strong>
+            <span>智能体对话：工具直达，或多智能体协作调研成稿</span>
+          </li>
+          <li class="reveal path-star">
+            <span class="step">02</span>
+            <strong>读</strong>
+            <span>人工智能专栏：要闻 / 项目跟踪 / 讲义论文，核心学习入口</span>
+          </li>
+          <li class="reveal">
+            <span class="step">03</span>
+            <strong>做</strong>
+            <span>分析项目、优化简历、整理讲义与模板填表</span>
+          </li>
+          <li class="reveal">
+            <span class="step">04</span>
+            <strong>评</strong>
+            <span>社区发帖、分享项目 ZIP，同伴互评与反馈</span>
+          </li>
+          <li class="reveal">
+            <span class="step">05</span>
+            <strong>面</strong>
+            <span>模拟面试 / 答辩出题，自动生成复盘报告</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="band band--featured" id="column">
+      <div class="wrap">
+        <div class="band-head">
+          <p class="eyebrow">人工智能专栏</p>
+          <h3>比散落网文更成体系：一门 AI 课，一张学习联系图</h3>
+          <p class="recommend">
+            <em>建议从这里开始。</em>
+            按方向编排的课程级知识库：讲义、模型框架、前沿论文与每日动态同屏贯通；
+            学习联系图一眼看清「学什么、学到哪、下一步去哪」——自学也能跟上精读节奏。
+          </p>
+          <p>
+            「今日 AI 发展动态」日更精选；可订阅公众号与 RSS，登录后按兴趣重排时间线，
+            把刷过的前沿沉淀成自己的学习脉络。
+          </p>
+        </div>
+
+        <div class="feat-trio">
+          <p class="fit-lead">
+            三个最常用入口：<strong>要闻</strong>抓今日重点，<strong>项目跟踪</strong>跟开源落地，
+            <strong>动态前沿</strong>读论文与模型速递——少刷噪音，多抓能用的信号。
+          </p>
+          <ul class="feat-trio-grid">
+            <li class="reveal">
+              <figure class="shot">
+                <div class="shot-chrome" aria-hidden="true">
+                  <i></i><i></i><i></i>
+                  <span class="title">专栏 · 要闻</span>
+                </div>
+                <div class="shot-frame">
+                  <img src="./assets/shots/14-yaowen.jpg?v=20261030b" width="1440" height="900" alt="人工智能专栏要闻：今日 AI 发展动态" loading="eager" decoding="async" />
+                </div>
+              </figure>
+              <div class="feat-copy">
+                <span class="fit-kicker">要闻</span>
+                <strong>今日 AI 发展动态</strong>
+                <p>当日精选资讯：标题、短摘要与原文入口；登录后可按兴趣排序，十分钟抓住该读的。</p>
+              </div>
+            </li>
+            <li class="reveal">
+              <figure class="shot">
+                <div class="shot-chrome" aria-hidden="true">
+                  <i></i><i></i><i></i>
+                  <span class="title">专栏 · 项目跟踪</span>
+                </div>
+                <div class="shot-frame">
+                  <img src="./assets/shots/15-projects.jpg?v=20261030b" width="1440" height="900" alt="人工智能专栏项目跟踪：开源框架与仓库分类" loading="eager" decoding="async" />
+                </div>
+              </figure>
+              <div class="feat-copy">
+                <span class="fit-kicker">项目跟踪</span>
+                <strong>开源框架与仓库速览</strong>
+                <p>按 Agent、RAG、训练框架等分类浏览热门仓，点开即进项目页，方便选题与跟进落地。</p>
+              </div>
+            </li>
+            <li class="reveal">
+              <figure class="shot">
+                <div class="shot-chrome" aria-hidden="true">
+                  <i></i><i></i><i></i>
+                  <span class="title">专栏 · 动态前沿</span>
+                </div>
+                <div class="shot-frame">
+                  <img src="./assets/shots/16-frontier.jpg?v=20261030b" width="1440" height="900" alt="人工智能专栏动态前沿：论文与模型动态" loading="eager" decoding="async" />
+                </div>
+              </figure>
+              <div class="feat-copy">
+                <span class="fit-kicker">动态前沿</span>
+                <strong>论文与模型动态</strong>
+                <p>论文速递与研究博客分层呈现；默认看精选，也可按分类把前沿读薄、读进脉络。</p>
+              </div>
+            </li>
+          </ul>
+        </div>
+
+        <div class="split">
+          <figure class="shot shot--tall shot--graph reveal">
+            <div class="shot-chrome" aria-hidden="true">
+              <i></i><i></i><i></i>
+              <span class="title">人工智能专栏 · 学习联系图</span>
+            </div>
+            <div class="shot-frame">
+              <img src="./assets/shots/10-column.jpg?v=20261022b" width="1440" height="1600" alt="人工智能专栏学习联系图" loading="lazy" />
+            </div>
+            <figcaption>学习联系图完整呈现 · 左侧体系目录 · 分区切换</figcaption>
+          </figure>
+          <div class="copy">
+            <h4>读得进、搜得到、问得回</h4>
+            <p>
+              要闻与项目跟踪盯重点，基础知识、大模型与动态前沿分层精读；正文可收藏、可中英切换。
+              开启知识库优先问答，智能体引用专栏片段并标注来源——像随身带着课程笔记。
+            </p>
+            <ul>
+              <li>要闻日更精选，登录可按兴趣排序</li>
+              <li>项目跟踪分类速览开源仓，点开即读</li>
+              <li>学习联系图理清脉络，比收藏夹更可执行</li>
+              <li>一键回工坊：整理讲义、分析项目、生成报告</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="workshop">
+      <div class="wrap">
+        <div class="band-head">
+          <p class="eyebrow">智能体工坊</p>
+          <h3>对话即工作台：提问、上传、出结果</h3>
+          <p>
+            专栏学透体系，工坊把任务做完。统一输入区可切换单 / 多智能体，一键深度搜索；
+            支持多文件上传与拖拽粘贴，项目分析、简历优化、知识整理等可快捷点选。
+          </p>
+        </div>
+        <div class="split">
+          <figure class="shot shot--tall reveal">
+            <div class="shot-chrome" aria-hidden="true">
+              <i></i><i></i><i></i>
+              <span class="title">AgentForge · 智能体工坊</span>
+            </div>
+            <div class="shot-frame">
+              <img src="./assets/shots/03-home.jpg?v=20261022b" width="1440" height="900" alt="AgentForge 智能体工坊主界面" loading="lazy" />
+            </div>
+            <figcaption>任务产出可下载文件 · 侧栏历史与入口 · 中央工作区</figcaption>
+          </figure>
+          <div class="copy">
+            <h4>从一句话到可下载交付物</h4>
+            <p>
+              模型通过工具调用完成任务：今日资讯、知识整理讲义、Word 模板填充、
+              图片/音频转换、数据集制作等。结果写入本机工作区，对话内可直接下载。
+            </p>
+            <ul>
+              <li>Enter 发送，Shift+Enter 换行；执行中可随时中断</li>
+              <li>附件自动抽取正文，避免「上传了却读不到」</li>
+              <li>消息可编辑重发；左侧「最近对话」随时切换会话</li>
+              <li>知识库优先作答时，文末标注来源路径，便于核对</li>
+            </ul>
+          </div>
+        </div>
+        <div class="split reverse">
+          <figure class="shot shot--composer reveal">
+            <div class="shot-chrome" aria-hidden="true">
+              <i></i><i></i><i></i>
+              <span class="title">输入区 · 模式与快捷任务</span>
+            </div>
+            <div class="shot-frame">
+              <img src="./assets/shots/03b-composer.jpg?v=20261022b" width="1200" height="400" alt="输入区与模式切换" loading="lazy" />
+            </div>
+            <figcaption>完整输入区 · 单/多智能体切换 · 快捷任务入口</figcaption>
+          </figure>
+          <div class="copy">
+            <h4>两种智能体模式，按任务选用</h4>
+            <div class="modes">
+              <article>
+                <h4>单智能体</h4>
+                <p>工具直达、步骤清晰。适合问答、资讯、文档转换、模板填表等短闭环任务。</p>
+              </article>
+              <article>
+                <h4>多智能体 · Co-Sight</h4>
+                <p>Planner 规划 + Actor 执行；可开深度搜索（检索、筛选、读网页再总结），适合调研与长报告。</p>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="community">
+      <div class="wrap">
+        <div class="band-head">
+          <p class="eyebrow">AI 社区</p>
+          <h3>项目分享与同伴互助</h3>
+          <p>
+            发讨论帖或项目帖，上传 ZIP / README，让反馈发生在真实作品上。
+            分类与兴趣偏好也会反哺专栏首页资讯的个性化排序。
+          </p>
+        </div>
+        <div class="split reverse">
+          <figure class="shot shot--tall reveal">
+            <div class="shot-chrome" aria-hidden="true">
+              <i></i><i></i><i></i>
+              <span class="title">AI 社区 · 信息流</span>
+            </div>
+            <div class="shot-frame">
+              <img src="./assets/shots/11-community.jpg?v=20261022" width="1440" height="900" alt="AI 社区信息流" loading="lazy" />
+            </div>
+            <figcaption>分类信息流 · 项目帖与讨论帖 · 桌面与手机均可浏览</figcaption>
+          </figure>
+          <div class="copy">
+            <h4>从仓库到可读说明</h4>
+            <p>
+              项目帖支持从附件提取 README，方便同学快速理解结构与用法；
+              互评、点赞形成轻量反馈闭环。
+            </p>
+            <ul>
+              <li>讨论帖与项目帖双轨</li>
+              <li>附件：ZIP / Markdown / PDF / Word 等</li>
+              <li>兴趣分类可参与资讯个性化</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" id="interview">
+      <div class="wrap">
+        <div class="band-head">
+          <p class="eyebrow">分析与答辩</p>
+          <h3>项目分析 · 简历优化 · 智能面试</h3>
+          <p>
+            上传材料即可生成技术分析与能力雷达，或进入模拟面试 / 答辩。
+            练完自动复盘，历史报告可回看。
+          </p>
+        </div>
+        <div class="gallery">
+          <figure class="shot shot--tall reveal">
+            <div class="shot-chrome" aria-hidden="true">
+              <i></i><i></i><i></i>
+              <span class="title">智能面试与答辩</span>
+            </div>
+            <div class="shot-frame">
+              <img src="./assets/shots/12-interview.jpg?v=20261022f" width="1440" height="900" alt="智能面试与答辩" loading="lazy" />
+            </div>
+            <figcaption>上传材料 → 生成题目 → 开始面试 / 答辩 → 复盘报告</figcaption>
+          </figure>
+          <figure class="shot shot--tall reveal">
+            <div class="shot-chrome" aria-hidden="true">
+              <i></i><i></i><i></i>
+              <span class="title">项目分析</span>
+            </div>
+            <div class="shot-frame">
+              <img src="./assets/shots/13-analyze-project.jpg?v=20261022" width="1200" height="800" alt="项目分析界面" loading="lazy" />
+            </div>
+            <figcaption>项目材料分析与能力雷达入口</figcaption>
+          </figure>
+          <div class="gallery-phones">
+            <figure class="shot shot--phone reveal">
+              <div class="shot-chrome" aria-hidden="true">
+                <i></i><i></i><i></i>
+                <span class="title">手机 · 工坊</span>
+              </div>
+              <div class="shot-frame">
+                <img src="./assets/shots/20-m-home.jpg?v=20261022f" width="750" height="1334" alt="手机端工坊首页" loading="lazy" />
+              </div>
+              <figcaption>手机端工坊：对话与快捷任务</figcaption>
+            </figure>
+            <figure class="shot shot--phone reveal">
+              <div class="shot-chrome" aria-hidden="true">
+                <i></i><i></i><i></i>
+                <span class="title">手机 · 面试</span>
+              </div>
+              <div class="shot-frame">
+                <img src="./assets/shots/23-m-interview.jpg?v=20261022f" width="750" height="1334" alt="手机端智能面试" loading="lazy" />
+              </div>
+              <figcaption>手机端面试：上传材料与出题流程</figcaption>
+            </figure>
+          </div>
+        </div>
+        <ul class="points">
+          <li>
+            <span class="ico" aria-hidden="true">析</span>
+            <strong>项目分析</strong>
+            <span>上传说明或 ZIP，产出技术分析报告与六维能力雷达，看清强弱项与改进方向。</span>
+          </li>
+          <li>
+            <span class="ico" aria-hidden="true">简</span>
+            <strong>简历优化</strong>
+            <span>在尽量保留原版式的前提下改写可投递正文，并导出 Word，减少排版返工。</span>
+          </li>
+          <li>
+            <span class="ico" aria-hidden="true">面</span>
+            <strong>模拟面试与答辩</strong>
+            <span>按材料自动出题，支持面试 / 答辩模式；结束后生成复盘报告，历史可回看。</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band" id="toolkit">
+      <div class="wrap">
+        <div class="band-head">
+          <p class="eyebrow">工具链</p>
+          <h3>学习之外，把琐事交给智能体</h3>
+          <p>资源转换、知识整理、模板填表、数据集制作均在对话中完成，文件落在工作区可管理、可下载。</p>
+        </div>
+        <ul class="points">
+          <li>
+            <span class="ico" aria-hidden="true">知</span>
+            <strong>知识库优先问答</strong>
+            <span>概念与算法优先检索课程知识库，回答末尾标注来源，便于对照原文。</span>
+          </li>
+          <li>
+            <span class="ico" aria-hidden="true">整</span>
+            <strong>知识整理讲义</strong>
+            <span>试卷与资料整理为系统学习讲义（Word / HTML），可按需配教学示意图。</span>
+          </li>
+          <li>
+            <span class="ico" aria-hidden="true">档</span>
+            <strong>文档模板填充</strong>
+            <span>按公文 / 实验报告等模板填槽，尽量保留版式、页眉页脚与表格结构。</span>
+          </li>
+          <li>
+            <span class="ico" aria-hidden="true">媒</span>
+            <strong>图片 · 音频 · 数据集</strong>
+            <span>格式转换、批量处理与图片数据集划分，结果本地落盘，对话内可下载。</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="wrap">
+        <h3>用 QQ 邮箱，立刻开始</h3>
+        <p>
+          注册后先打开<strong>人工智能专栏</strong>建立脉络，再回工坊动手；社区与面试分析台随时可用。
+          从精读到交付、从课堂到答辩，一条路径走完。
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" id="ctaBottom" href="http://47.250.90.197:5500/login">进入平台即刻开始 <span class="btn-arrow" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div>AgentForge · AI Studio · 智能体工坊</div>
+      <div>
+        <a id="footApp" href="http://47.250.90.197:5500/">进入产品</a>
+        <span class="sep">·</span>
+        <span>© 2026 AgentForge</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // 宣传站(:5100)与产品站分离：统一跳到当前产品入口
+      var app = "http://47.250.90.197:5500";
+      var map = { ctaEnter: "/login", ctaBottom: "/login", footApp: "/" };
+      Object.keys(map).forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.href = app + map[id];
+      });
+
+      var nodes = document.querySelectorAll(".reveal, .points li");
+      if (!("IntersectionObserver" in window)) {
+        nodes.forEach(function (el) { el.classList.add("is-in"); });
+        return;
+      }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          en.target.classList.add("is-in");
+          io.unobserve(en.target);
+        });
+      }, { threshold: 0.12, rootMargin: "0px 0px -8% 0px" });
+      nodes.forEach(function (el, i) {
+        if (el.matches(".path li")) el.style.transitionDelay = (i % 5) * 0.06 + "s";
+        if (el.matches(".points li")) el.style.transitionDelay = (i % 5) * 0.05 + "s";
+        io.observe(el);
+      });
+    })();
+  </script>
+</body>
+</html>

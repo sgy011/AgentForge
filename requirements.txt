@@ -1,0 +1,33 @@
+# 默认依赖：宝塔「Python 项目管理器」会自动 pip install -r 本文件
+# 轻量应用服务器请用此清单（不含 LabelImg/PyQt5/chromadb）
+#
+# 相关清单（勿再新增 *-lite / *-docker 别名）：
+#   requirements-prod.txt     = 本文件 + chromadb（Docker / 带向量库）
+#   requirements-dev.txt      = 本文件 + chromadb + LabelImg + pytest
+#   requirements-cosight.txt  = Co-Sight 可选依赖
+#   requirements.lock         = 精确锁定（CI / 可复现安装）
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+gunicorn>=22.0.0
+openai>=1.40.0
+python-dotenv>=1.0.0
+Pillow>=10.0.0
+python-docx>=1.1.0
+# 面试/答辩材料解析 PPT：缺失会报 No module named 'pptx'
+python-pptx>=0.6.21
+# 上传附件内容抽取（PDF / Excel）：缺失会导致上传后读不出正文
+pypdf>=4.0.0
+openpyxl>=3.1.0
+# 扫描文档纠偏/透视变换：缺失时 scan_document 会降级成只给识别文字、不出扫描件
+opencv-python-headless>=4.8.0
+Werkzeug>=3.0.0
+requests>=2.31.0
+httpx>=0.27.0
+translators>=5.9.0
+lxml>=4.9.0
+itsdangerous>=2.1.0
+# tools/document_scan.py 在模块顶层 import numpy；缺失会导致 asgi 导入失败、服务起不来
+numpy>=1.24.0
+# 图片数据集百度抓取（make_image_dataset）；装完后还需: python -m playwright install chromium
+playwright>=1.40.0

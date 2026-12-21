@@ -1,0 +1,3123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="/static/js/csrf-shim.js?v=20261002"></script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <title>AI 社区 · AgentForge</title>
+  <link rel="icon" type="image/svg+xml" href="/static/logo/agentforge-mark.svg?v=20260321" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.8.8/dist/index.css" />
+  <link rel="stylesheet" href="/static/shell.css" />
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/element-plus@2.8.8/dist/index.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+  <style>
+    :root {
+      --comm-max: 1280px;
+      --comm-read: 920px;
+      --radius: 12px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .shell-page {
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: 16px 28px 72px 20px;
+      font-size: 17px;
+    }
+
+    /* ---- topbar ---- */
+    .comm-top {
+      display: flex; align-items: center; gap: 14px;
+      margin-bottom: 22px; padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+    .comm-brand {
+      display: flex; align-items: center; gap: 10px;
+      text-decoration: none; color: var(--ink);
+    }
+    .comm-brand img { width: 32px; height: 32px; object-fit: contain; }
+    .comm-brand-name {
+      font-family: var(--font-serif); font-size: 1.28rem; font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+    .comm-brand-name em { font-style: italic; color: var(--teal); font-weight: 400; }
+    .comm-top-nav {
+      display: flex; align-items: center; gap: 4px;
+      margin-left: 8px;
+      padding-left: 14px;
+      border-left: 1px solid var(--line);
+    }
+    .comm-top-actions {
+      display: flex; align-items: center; gap: 4px;
+      margin-left: auto;
+    }
+    .comm-top-nav a, .comm-icon-btn {
+      appearance: none; border: none; background: transparent;
+      color: var(--ink-soft); font: inherit; font-size: 0.98rem; font-weight: 500;
+      padding: 9px 13px; border-radius: 8px; cursor: pointer; text-decoration: none;
+      transition: color 0.15s, background 0.15s;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .comm-top-nav a:hover, .comm-icon-btn:hover { color: var(--teal); background: var(--teal-wash); }
+    .notif-wrap { position: relative; }
+    .notif-badge {
+      position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; padding: 0 4px;
+      border-radius: 8px; background: #c45c4a; color: #fff; font-size: 10px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; line-height: 1;
+      pointer-events: none;
+    }
+    .me-mask {
+      position: fixed; inset: 0; background: rgba(15, 40, 55, 0.28); z-index: 80;
+      animation: rise 0.2s var(--ease);
+    }
+    .me-drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); z-index: 90;
+      background: #fff; border-left: 1px solid var(--line);
+      box-shadow: -12px 0 40px rgba(15, 40, 55, 0.12);
+      display: flex; flex-direction: column; animation: rise 0.25s var(--ease);
+    }
+    .me-drawer-hd {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 18px; border-bottom: 1px solid var(--line);
+    }
+    .me-drawer-hd h2 { margin: 0; font-size: 1.15rem; font-weight: 600; }
+    .me-tabs {
+      display: flex; gap: 2px; padding: 8px 12px; border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+    }
+    .me-tabs button {
+      appearance: none; border: none; background: transparent; cursor: pointer;
+      font: inherit; font-size: 0.9rem; font-weight: 500; color: var(--muted);
+      padding: 8px 12px; border-radius: 8px; white-space: nowrap;
+    }
+    .me-tabs button.is-on { color: var(--teal); background: var(--teal-wash); }
+    .me-body { flex: 1; overflow: auto; padding: 0; }
+    .notif-item {
+      padding: 12px 16px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px;
+      transition: background 0.15s;
+    }
+    .notif-item:hover { background: rgba(10, 143, 122, 0.05); }
+    .notif-item.unread { background: rgba(10, 143, 122, 0.06); }
+    .notif-item .meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .notif-empty { padding: 36px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+    .me-section-hd {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; font-size: 13px; font-weight: 600; border-bottom: 1px solid var(--line);
+    }
+    .follow-row, .dm-thread-row {
+      display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .follow-row .name, .dm-thread-row .name { flex: 1; min-width: 0; font-weight: 500; }
+    .follow-row .follow-user {
+      display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;
+      cursor: pointer; border: none; background: transparent; padding: 0;
+      font: inherit; color: inherit; text-align: left;
+    }
+    .follow-row .follow-user:hover .name { color: var(--teal); }
+    .author-filter-bar {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      margin: 0 0 14px; padding: 10px 14px;
+      border-radius: 10px; border: 1px solid rgba(10, 143, 122, 0.18);
+      background: var(--teal-wash); font-size: 0.92rem; color: var(--ink-soft);
+    }
+    .author-filter-bar strong { color: var(--teal-deep); font-weight: 600; }
+    .dm-thread-row { cursor: pointer; }
+    .dm-thread-row:hover { background: rgba(10, 143, 122, 0.04); }
+    .dm-thread-row .preview { color: var(--muted); font-size: 12px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .dm-thread-row.unread .name { color: var(--teal); }
+    .dm-chat { display: flex; flex-direction: column; height: 100%; }
+    .dm-chat-hd {
+      display: flex; align-items: center; gap: 8px; padding: 12px 16px;
+      border-bottom: 1px solid var(--line); font-weight: 600;
+    }
+    .dm-msgs { flex: 1; overflow: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .dm-bubble {
+      max-width: 82%; padding: 8px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.5;
+      background: #f2f5f4; align-self: flex-start;
+      white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+    }
+    .dm-bubble.mine { background: var(--teal-wash); color: var(--ink); align-self: flex-end; }
+    .dm-compose {
+      display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line);
+      align-items: flex-end;
+    }
+    .dm-compose textarea {
+      flex: 1; min-width: 0; min-height: 40px; max-height: 160px;
+      border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+      font: inherit; line-height: 1.45; resize: none; outline: none;
+      white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+      overflow-y: auto; box-sizing: border-box;
+    }
+    .dm-compose textarea:focus {
+      border-color: rgba(10, 143, 122, 0.45);
+      box-shadow: 0 0 0 3px var(--teal-wash);
+    }
+    .dm-compose .btn { flex: 0 0 auto; min-height: 40px; }
+    .settings-block { padding: 16px; }
+    .settings-block label {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+    }
+    .settings-block select {
+      border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font: inherit;
+    }
+    .settings-hint { color: var(--muted); font-size: 12px; margin: 12px 0 0; }
+    .reply-imgs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px;
+    }
+    .reply-imgs img {
+      width: 88px; height: 88px; object-fit: cover; border-radius: 8px;
+      border: 1px solid var(--line); cursor: zoom-in; background: #f6f7f6;
+    }
+    .reply-pick-previews {
+      display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0;
+    }
+    .reply-pick-previews .thumb {
+      position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--line);
+    }
+    .reply-pick-previews .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .reply-pick-previews .thumb button {
+      position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border: none;
+      border-radius: 50%; background: rgba(0,0,0,0.55); color: #fff; cursor: pointer; font-size: 12px;
+    }
+    .lightbox {
+      position: fixed; inset: 0; z-index: 120; background: rgba(10, 20, 28, 0.82);
+      display: flex; align-items: center; justify-content: center; padding: 24px; cursor: zoom-out;
+    }
+    .lightbox img { max-width: min(920px, 94vw); max-height: 90vh; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,0.35); }
+
+    /* ---- list layout: rail + stream（左栏贴边，避免居中大块空白） ---- */
+    .comm-layout {
+      display: grid;
+      grid-template-columns: 268px minmax(0, 1fr);
+      gap: 20px 28px;
+      align-items: start;
+      width: 100%;
+      animation: rise 0.4s var(--ease) both;
+    }
+    @media (min-width: 1280px) {
+      .shell-page { padding-left: 0; padding-right: 32px; }
+      .comm-layout {
+        grid-template-columns: 300px minmax(0, 1fr);
+        gap: 24px 36px;
+      }
+      .comm-rail {
+        padding: 12px 16px 24px 24px;
+        margin: -16px 0 0;
+        min-height: calc(100vh - 80px);
+        border-right: 1px solid rgba(21, 32, 40, 0.06);
+        background:
+          linear-gradient(180deg, rgba(247, 252, 250, 0.95) 0%, rgba(244, 247, 249, 0.72) 100%);
+      }
+      .comm-top {
+        padding-left: 24px;
+        padding-right: 4px;
+      }
+      .comm-stream { padding-right: 8px; max-width: 1100px; }
+    }
+    @media (min-width: 1600px) {
+      .comm-layout { grid-template-columns: 320px minmax(0, 1fr); }
+      .comm-stream { max-width: 1200px; }
+    }
+    .comm-rail {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-sizing: border-box;
+    }
+    .comm-hero {
+      margin: 0;
+      padding: 20px 18px 18px;
+      border-radius: 18px;
+      border: 1px solid rgba(10, 143, 122, 0.14);
+      background:
+        radial-gradient(240px 140px at 0% 0%, rgba(10, 143, 122, 0.18), transparent 70%),
+        linear-gradient(160deg, #f7fcfa 0%, #ffffff 72%);
+      animation: rise 0.45s var(--ease) both;
+    }
+    .comm-hero-copy { min-width: 0; }
+    .comm-hero h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: clamp(1.85rem, 2.6vw, 2.2rem);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      color: var(--ink);
+    }
+    .comm-hero h1 em { font-style: italic; color: var(--teal); font-weight: 400; }
+    .comm-hero p {
+      margin: 8px 0 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .comm-hero-actions {
+      display: flex; flex-direction: column; gap: 8px;
+      margin-top: 16px;
+    }
+    .comm-hero-actions .btn { width: 100%; justify-content: center; text-align: center; }
+    .comm-stream { min-width: 0; }
+
+    /* ---- buttons ---- */
+    .btn {
+      appearance: none; border: none; cursor: pointer; font: inherit;
+      font-weight: 600; font-size: 0.98rem;
+      padding: 11px 20px; border-radius: 10px;
+      transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn-primary { background: var(--teal); color: #f0fffb; }
+    .btn-primary:hover:not(:disabled) { background: var(--teal-deep); }
+    .btn-ghost {
+      background: transparent; color: var(--teal);
+      border: 1px solid rgba(10, 143, 122, 0.35);
+    }
+    .btn-ghost:hover:not(:disabled) { background: var(--teal-wash); border-color: var(--teal); }
+    .btn-soft {
+      background: rgba(21, 32, 40, 0.04); color: var(--ink-soft);
+      border: 1px solid transparent;
+    }
+    .btn-soft:hover:not(:disabled) { background: rgba(21, 32, 40, 0.07); }
+    .btn-danger {
+      background: transparent; color: #b54a3c;
+      border: 1px solid rgba(181, 74, 60, 0.3);
+    }
+    .btn-danger:hover:not(:disabled) { background: rgba(181, 74, 60, 0.06); }
+    .btn-sm { padding: 7px 12px; font-size: 0.84rem; border-radius: 8px; }
+    .btn-link {
+      appearance: none; border: none; background: none; cursor: pointer;
+      font: inherit; font-size: 0.84rem; font-weight: 500; color: var(--muted);
+      padding: 0; text-decoration: none;
+    }
+    .btn-link:hover { color: var(--teal); }
+    .btn-link.is-on { color: var(--teal); }
+
+    /* ---- toolbar / rail filters ---- */
+    .comm-filters {
+      margin: 0;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.82);
+      animation: rise 0.45s var(--ease) 0.05s both;
+    }
+    .rail-label {
+      margin: 0 0 8px;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .comm-toolbar {
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .seg {
+      display: flex; width: 100%; padding: 3px;
+      background: rgba(21, 32, 40, 0.05);
+      border-radius: 12px; gap: 2px;
+    }
+    .seg button {
+      appearance: none; border: none; background: transparent; cursor: pointer;
+      flex: 1; font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--muted);
+      padding: 8px 10px; border-radius: 10px;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+    .seg button.is-on {
+      background: #fff; color: var(--ink);
+      box-shadow: 0 1px 3px rgba(15, 40, 55, 0.08);
+    }
+    .search-field {
+      display: flex; align-items: center; gap: 0;
+      border: 1px solid var(--line); border-radius: 12px; background: #fff;
+      overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .search-field:focus-within {
+      border-color: rgba(10, 143, 122, 0.45);
+      box-shadow: 0 0 0 3px var(--teal-wash);
+    }
+    .search-field input {
+      flex: 1; border: none; outline: none; background: transparent;
+      padding: 10px 12px; font: inherit; font-size: 0.88rem; color: var(--ink);
+      min-width: 0;
+    }
+    .search-field button {
+      appearance: none; border: none; background: transparent; cursor: pointer;
+      padding: 10px 12px; font: inherit; font-size: 0.84rem; font-weight: 650;
+      color: var(--teal); border-left: 1px solid var(--line);
+    }
+    .search-field button:hover { background: var(--teal-wash); }
+
+    .cat-row {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      margin: 0;
+      padding: 0;
+      border: none;
+    }
+    .cat-chip {
+      appearance: none; border: 1px solid transparent; cursor: pointer; font: inherit;
+      font-size: 0.82rem; font-weight: 550; color: var(--muted);
+      padding: 5px 10px; border-radius: 999px; background: transparent;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .cat-chip:hover { color: var(--ink); background: rgba(21, 32, 40, 0.05); }
+    .cat-chip.is-on {
+      color: var(--teal-deep); background: var(--teal-wash);
+      border-color: rgba(10, 143, 122, 0.22);
+    }
+
+    .feed-meta {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+      font-size: 0.84rem; color: var(--muted); margin: 0 0 14px;
+      letter-spacing: 0.01em;
+    }
+    .feed-meta strong { color: var(--ink); font-weight: 650; font-size: 1.05rem; }
+
+    /* ---- editorial feed ---- */
+    .feed {
+      display: flex; flex-direction: column; gap: 12px;
+      border: none;
+      animation: rise 0.5s var(--ease) 0.1s both;
+    }
+    .feed-card {
+      display: grid;
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 4px 14px;
+      width: 100%; text-align: left;
+      appearance: none; border: 1px solid var(--line);
+      background: rgba(255,255,255,0.78);
+      cursor: pointer; font: inherit; color: inherit;
+      padding: 16px 18px 16px 14px;
+      margin: 0;
+      border-radius: 16px;
+      position: relative;
+      transition: transform 0.2s var(--ease), border-color 0.18s, box-shadow 0.2s var(--ease), background 0.18s;
+      animation: rise 0.4s var(--ease) both;
+      overflow: hidden;
+    }
+    .feed-card::before {
+      content: "";
+      position: absolute; left: 0; top: 0; bottom: 0; width: 4px;
+      background: transparent;
+      transition: background 0.18s var(--ease);
+    }
+    .feed-card.is-project::before { background: linear-gradient(180deg, #d4a25a, #b8843a); }
+    .feed-card.is-question::before { background: linear-gradient(180deg, var(--teal-bright, #12a890), var(--teal-deep)); }
+    .feed-card:hover {
+      background: #fff;
+      border-color: rgba(10, 143, 122, 0.22);
+      box-shadow: 0 14px 34px rgba(15, 40, 55, 0.07);
+      transform: translateY(-2px);
+    }
+    .feed-card.is-lead {
+      grid-template-columns: 64px minmax(0, 1fr);
+      padding: 22px 22px 20px 16px;
+      background:
+        radial-gradient(420px 180px at 100% 0%, rgba(10,143,122,.10), transparent 55%),
+        #fff;
+      border-color: rgba(10, 143, 122, 0.18);
+    }
+    .feed-card.is-lead .feed-title {
+      font-size: clamp(1.45rem, 2.4vw, 1.75rem);
+      margin-bottom: 8px;
+    }
+    .feed-card.is-lead .feed-excerpt { -webkit-line-clamp: 3; line-clamp: 3; font-size: 1.02rem; }
+    .feed-card:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+    .feed-idx {
+      grid-row: 1 / span 3;
+      font-family: var(--font-serif);
+      font-size: 1.55rem; font-weight: 500; letter-spacing: -0.04em;
+      color: rgba(21, 32, 40, 0.18);
+      line-height: 1; padding-top: 2px;
+      transition: color 0.18s;
+    }
+    .feed-card.is-lead .feed-idx { font-size: 2rem; color: rgba(10, 143, 122, 0.28); }
+    .feed-card:hover .feed-idx { color: rgba(10, 143, 122, 0.45); }
+    .feed-card-top {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-bottom: 4px; grid-column: 2;
+    }
+    .type-mark {
+      font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em;
+      text-transform: uppercase; padding: 3px 8px; border-radius: 999px;
+    }
+    .type-mark.project { color: #8a5a20; background: rgba(196, 148, 70, 0.16); }
+    .type-mark.question { color: var(--teal-deep); background: var(--teal-wash); }
+    .feed-cat { font-size: 0.8rem; color: var(--muted); }
+    .feed-title {
+      grid-column: 2;
+      margin: 0 0 6px;
+      font-family: var(--font-serif);
+      font-size: 1.22rem; font-weight: 500;
+      letter-spacing: -0.02em; line-height: 1.32;
+      color: var(--ink);
+      transition: color 0.15s;
+    }
+    .feed-card:hover .feed-title { color: var(--teal-deep); }
+    .feed-excerpt {
+      grid-column: 2;
+      margin: 0 0 12px;
+      font-size: 0.95rem; line-height: 1.55; color: var(--ink-soft);
+      display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .feed-foot {
+      grid-column: 2;
+      display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center;
+      font-size: 0.82rem; color: var(--muted);
+    }
+    .feed-author {
+      display: inline-flex; align-items: center; gap: 8px;
+      color: var(--ink-soft); font-weight: 550;
+    }
+    .feed-avatar {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: linear-gradient(145deg, #0a8f7a, #066857);
+      color: #f0fffb; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.68rem; font-weight: 700;
+    }
+    .feed-stats {
+      display: inline-flex; gap: 10px; margin-left: auto;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .feed-empty {
+      padding: 56px 20px; text-align: center; color: var(--muted);
+      border-bottom: none;
+      margin: 0;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.65);
+      border: 1px dashed var(--line);
+    }
+    .feed-empty h3 {
+      margin: 0 0 6px; font-family: var(--font-serif);
+      font-size: 1.25rem; font-weight: 500; color: var(--ink);
+    }
+    .feed-empty p { margin: 0; font-size: 0.92rem; }
+    .suggest-authors {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px;
+    }
+    .pager { display: flex; justify-content: flex-end; margin-top: 20px; }
+
+    /* ---- detail ---- */
+    .detail-wrap {
+      max-width: var(--comm-read); margin: 0 auto;
+      font-size: 1.05rem;
+      animation: rise 0.4s var(--ease) both;
+    }
+    .detail-back {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-bottom: 24px; color: var(--muted); font-size: 0.98rem; font-weight: 500;
+      text-decoration: none; background: none; border: none; cursor: pointer; font: inherit;
+      padding: 0;
+    }
+    .detail-back:hover { color: var(--teal); }
+    .detail-marks {
+      display: flex; gap: 8px; align-items: center; margin-bottom: 14px;
+    }
+    .detail-title {
+      margin: 0 0 16px;
+      font-family: var(--font-serif);
+      font-size: clamp(1.85rem, 3.5vw, 2.35rem);
+      font-weight: 500; letter-spacing: -0.03em; line-height: 1.25;
+      color: var(--ink);
+    }
+    .detail-meta-bar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+      padding: 14px 16px; margin-bottom: 24px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255,255,255,0.65);
+    }
+    .author-avatar {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: linear-gradient(145deg, #0a8f7a, #066857);
+      color: #f0fffb; display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 0.95rem; flex-shrink: 0;
+    }
+    .author-info { flex: 1; min-width: 120px; }
+    .author-name { font-weight: 600; font-size: 1.02rem; color: var(--ink); }
+    .author-sub { font-size: 0.88rem; color: var(--muted); margin-top: 2px; }
+    .detail-meta-ops {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px;
+      margin-left: auto;
+    }
+    .detail-body {
+      font-size: 1.1rem; line-height: 1.8; color: var(--ink);
+      margin-bottom: 40px;
+    }
+    .detail-body :is(h1,h2,h3) {
+      font-family: var(--font-serif); font-weight: 500;
+      letter-spacing: -0.02em; margin: 1.4em 0 0.5em;
+    }
+    .detail-body h1 { font-size: 1.5rem; }
+    .detail-body h2 { font-size: 1.32rem; }
+    .detail-body h3 { font-size: 1.15rem; }
+    .detail-body p { margin: 0 0 1em; }
+    .detail-body ul, .detail-body ol { margin: 0 0 1em; padding-left: 1.35em; }
+    .detail-body img { max-width: 100%; border-radius: 8px; }
+    .detail-body pre {
+      background: #f0f4f6; padding: 14px 16px; border-radius: 10px;
+      overflow: auto; font-size: 0.88rem;
+    }
+    .detail-body code {
+      font-size: 0.9em; background: rgba(21, 32, 40, 0.05);
+      padding: 1px 5px; border-radius: 4px;
+    }
+    .detail-body pre code { background: none; padding: 0; }
+    .detail-body a { color: var(--teal); }
+    .detail-body blockquote {
+      margin: 0 0 1em; padding: 4px 0 4px 14px;
+      border-left: 3px solid var(--teal);
+      color: var(--ink-soft);
+    }
+
+    /* ---- replies ---- */
+    .replies-sec { margin-top: 8px; padding-top: 28px; border-top: 1px solid var(--line); }
+    .replies-hd {
+      display: flex; align-items: baseline; gap: 8px;
+      margin: 0 0 18px;
+      font-family: var(--font-serif); font-size: 1.35rem; font-weight: 500;
+    }
+    .replies-hd span { font-family: var(--font-sans); font-size: 0.92rem; color: var(--muted); font-weight: 400; }
+    .reply-item {
+      display: flex; gap: 12px; padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+      animation: rise 0.3s var(--ease) both;
+    }
+    .reply-item.is-child {
+      margin-left: 46px; padding: 12px 0 12px 14px;
+      border-bottom: 1px solid rgba(21, 32, 40, 0.06);
+      border-left: 2px solid rgba(10, 143, 122, 0.18);
+    }
+    .reply-item.is-child .reply-avatar { width: 28px; height: 28px; font-size: 0.75rem; }
+    .reply-children { margin-top: 0; }
+    .reply-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: rgba(21, 32, 40, 0.08); color: var(--ink-soft);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: 0.85rem; flex-shrink: 0;
+    }
+    .reply-body { flex: 1; min-width: 0; }
+    .reply-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .reply-meta strong { color: var(--ink); font-weight: 600; }
+    .reply-to-tag {
+      display: inline; color: var(--teal); font-weight: 500; margin-right: 4px;
+    }
+    .reply-text {
+      font-size: 1.02rem; line-height: 1.65; color: var(--ink);
+      white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+      overflow: visible; max-height: none;
+    }
+    .reply-ops {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+      margin-top: 8px;
+    }
+    .reply-ops .btn-link.is-liked { color: var(--teal); font-weight: 600; }
+    .reply-ops .btn-link:disabled { opacity: 0.45; cursor: not-allowed; }
+    .reply-inline {
+      margin-top: 10px; padding: 12px;
+      background: rgba(10, 143, 122, 0.04);
+      border: 1px solid var(--line); border-radius: 10px;
+    }
+    .reply-inline .reply-ta { min-height: 44px; }
+    .reply-empty { color: var(--muted); font-size: 0.92rem; padding: 8px 0 20px; }
+    .reply-compose {
+      margin-top: 20px; padding: 14px 16px;
+      background: linear-gradient(180deg, #fff 0%, #f7fbfa 100%);
+      border: 1px solid var(--line); border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(15, 40, 55, 0.04);
+    }
+    .reply-compose-row {
+      display: flex; align-items: flex-end; gap: 8px;
+    }
+    .reply-ta {
+      flex: 1; min-width: 0; box-sizing: border-box; min-height: 44px;
+      max-height: 220px; overflow-y: auto; resize: none;
+      font: inherit; line-height: 1.5; padding: 10px 12px;
+      border: 1px solid var(--line); border-radius: 10px;
+      background: #fff; color: var(--ink); outline: none;
+      white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+    }
+    .reply-ta:focus {
+      border-color: rgba(10, 143, 122, 0.45);
+      box-shadow: 0 0 0 3px var(--teal-wash);
+    }
+    .reply-actions {
+      display: flex; gap: 8px; align-items: center; flex: 0 0 auto;
+    }
+    .reply-actions .hint-key { display: none; }
+    .reply-compose-hint {
+      margin: 8px 0 0; font-size: 12px; color: var(--muted);
+    }
+    .reply-img-btn {
+      appearance: none; border: 1px solid var(--line); background: #fff;
+      width: 40px; height: 40px; border-radius: 10px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #2f3d44; transition: color .15s, border-color .15s, background .15s;
+      flex: 0 0 auto; position: relative;
+    }
+    .reply-img-btn:hover {
+      color: var(--teal); border-color: rgba(10,143,122,.4); background: var(--teal-wash);
+    }
+    .reply-img-btn svg { width: 20px; height: 20px; display: block; pointer-events: none; }
+    .reply-img-btn input {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      opacity: 0; cursor: pointer; margin: 0; border: 0;
+    }
+    .emoji-wrap { position: relative; flex: 0 0 auto; }
+    .emoji-btn {
+      appearance: none; border: 1px solid var(--line); background: #fff;
+      width: 40px; height: 40px; border-radius: 10px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 18px; line-height: 1; color: #2f3d44;
+      transition: border-color .15s, background .15s, transform .12s;
+    }
+    .emoji-btn:hover, .emoji-btn.is-on {
+      border-color: rgba(10,143,122,.4); background: var(--teal-wash);
+      transform: translateY(-1px);
+    }
+    .emoji-panel {
+      width: min(320px, 78vw); max-height: 320px;
+      background: #fff; border: 1px solid var(--line); border-radius: 14px;
+      box-shadow: 0 16px 40px rgba(15, 40, 55, 0.14);
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+    .emoji-panel-float { z-index: 90; }
+    .emoji-panel-hd {
+      display: flex; gap: 4px; padding: 8px 8px 0; border-bottom: 1px solid var(--line);
+      overflow-x: auto; scrollbar-width: thin;
+    }
+    .emoji-panel-hd button {
+      appearance: none; border: none; background: transparent; cursor: pointer;
+      padding: 6px 10px; border-radius: 8px 8px 0 0; font-size: 13px;
+      color: var(--muted); white-space: nowrap; font-weight: 600;
+    }
+    .emoji-panel-hd button.is-on {
+      color: var(--teal); background: rgba(10,143,122,0.08);
+    }
+    .emoji-panel-tip {
+      margin: 0; padding: 6px 12px 0; font-size: 11px; color: var(--muted);
+    }
+    .emoji-search {
+      margin: 6px 10px 0; width: calc(100% - 20px); box-sizing: border-box;
+      border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px;
+      font: inherit; font-size: 13px; outline: none; background: #fff;
+    }
+    .emoji-search:focus {
+      border-color: rgba(10,143,122,.45);
+      box-shadow: 0 0 0 3px var(--teal-wash);
+    }
+    .emoji-skin-row {
+      display: flex; align-items: center; gap: 6px; padding: 6px 12px 0;
+    }
+    .emoji-skin-row span { font-size: 11px; color: var(--muted); margin-right: 2px; }
+    .emoji-skin-btn {
+      appearance: none; border: 1px solid transparent; width: 22px; height: 22px;
+      border-radius: 50%; cursor: pointer; padding: 0; line-height: 1; font-size: 14px;
+      background: #f3f5f4;
+    }
+    .emoji-skin-btn.is-on { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(10,143,122,.2); }
+    .emoji-grid {
+      display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px;
+      padding: 8px; overflow-y: auto; max-height: 180px;
+    }
+    .emoji-grid .emoji-cell {
+      appearance: none; border: none; background: transparent; cursor: pointer;
+      font-size: 22px; line-height: 1.2; padding: 6px 0; border-radius: 8px;
+      position: relative;
+    }
+    .emoji-grid .emoji-cell:hover,
+    .emoji-grid .emoji-cell.is-focus { background: rgba(10,143,122,0.1); outline: none; }
+    .emoji-grid .emoji-cell.fav { background: rgba(10,143,122,0.06); }
+    .emoji-grid .emoji-star {
+      position: absolute; top: 1px; right: 2px; font-size: 9px; color: #d4a017;
+      font-style: normal; line-height: 1; pointer-events: none;
+    }
+    .emoji-empty {
+      padding: 28px 16px; text-align: center; color: var(--muted); font-size: 13px;
+    }
+    .dm-compose { position: relative; }
+    .dm-compose .emoji-wrap { align-self: flex-end; }
+    .reply-text, .dm-bubble { line-height: 1.55; }
+    .settings-emoji-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+    }
+    .settings-emoji-row .btn-link { font-size: 13px; }
+    .reply-actions .btn-primary { min-height: 40px; padding: 0 16px; }
+    .reply-file-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      margin-top: 8px; padding: 6px 10px; border-radius: 8px;
+      background: rgba(10,143,122,0.08); border: 1px solid rgba(10,143,122,0.18);
+      font-size: 13px; color: var(--ink);
+    }
+    .reply-file-chip a { color: var(--teal); font-weight: 600; text-decoration: none; }
+    .reply-file-chip a:hover { text-decoration: underline; }
+    .reply-pick-file {
+      display: inline-flex; align-items: center; gap: 8px;
+      margin: 8px 0 0; padding: 6px 10px; border-radius: 8px;
+      border: 1px dashed var(--line); font-size: 13px; color: var(--ink-soft);
+    }
+    .reply-pick-file button {
+      appearance: none; border: none; background: transparent;
+      color: #b54a3c; cursor: pointer; font: inherit; font-size: 12px;
+    }
+
+    /* ---- create ---- */
+    .create-wrap {
+      max-width: var(--comm-max); margin: 0 auto;
+      animation: rise 0.4s var(--ease) both;
+    }
+    .create-hd {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 24px;
+    }
+    .create-hd h2 {
+      margin: 0; flex: 1;
+      font-family: var(--font-serif); font-size: 1.65rem; font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+    .create-form label.field-label {
+      display: block; font-size: 0.82rem; font-weight: 600;
+      color: var(--ink-soft); margin-bottom: 6px;
+    }
+    .create-form .field { margin-bottom: 18px; }
+    .create-form .field-row {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+    }
+    @media (max-width: 640px) {
+      .create-form .field-row { grid-template-columns: 1fr; }
+    }
+    .create-input, .create-select {
+      width: 100%; box-sizing: border-box;
+      padding: 11px 14px; font: inherit; font-size: 0.95rem;
+      border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .create-input:focus, .create-select:focus, .desc-ta:focus {
+      outline: none; border-color: rgba(10, 143, 122, 0.45);
+      box-shadow: 0 0 0 3px var(--teal-wash);
+    }
+    .file-pick {
+      border: 1px dashed rgba(10, 143, 122, 0.4);
+      border-radius: var(--radius); padding: 16px;
+      background: rgba(10, 143, 122, 0.04);
+    }
+    .file-pick-title { font-weight: 600; color: var(--teal-deep); margin-bottom: 8px; font-size: 0.9rem; }
+    .file-pick input[type=file] {
+      display: block; width: 100%; font-size: 0.88rem; padding: 8px;
+      border: 1px solid var(--line); border-radius: 8px; background: #fff; cursor: pointer;
+    }
+    .file-pick-meta { margin-top: 8px; font-size: 0.84rem; color: var(--ink-soft); }
+    .upload-actions { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .mod-warn {
+      display: flex; align-items: flex-start; gap: 8px;
+      margin: 0 auto 12px; max-width: var(--wrap, 920px);
+      padding: 10px 14px; border-radius: 10px; font-size: 0.86rem; line-height: 1.5;
+      background: #fff4f2; border: 1px solid #f0c6bd; color: #a8412f;
+    }
+    .mod-warn-ico {
+      flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%;
+      background: #d9584a; color: #fff; font-weight: 700; font-size: 12px;
+      display: flex; align-items: center; justify-content: center; margin-top: 1px;
+    }
+    .desc-toolbar {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 8px;
+      justify-content: space-between; flex-wrap: wrap;
+    }
+    .desc-toolbar .emoji-wrap { margin-left: auto; }
+    .desc-ta {
+      width: 100%; box-sizing: border-box; min-height: 320px; max-height: 65vh;
+      font: inherit; line-height: 1.6; padding: 14px 16px;
+      border: 1px solid var(--line); border-radius: 10px; resize: vertical;
+      background: #fff; overflow: auto;
+    }
+    .desc-preview-box {
+      width: 100%; box-sizing: border-box;
+      min-height: 320px; max-height: 65vh; overflow: auto;
+      padding: 16px 18px; border-radius: 10px;
+      border: 1px solid var(--line); background: #fff; line-height: 1.7;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @media (max-width: 720px) {
+      .shell-page { padding: 16px 16px 44px; font-size: 16px; }
+      .comm-hero h1 { font-size: 1.9rem; }
+      .feed-card { padding: 16px 0; }
+      .feed-title { font-size: 1.2rem; }
+      .detail-wrap { font-size: 1rem; }
+      .detail-body { font-size: 1.05rem; }
+      .detail-meta-ops { margin-left: 0; width: 100%; }
+    }
+    @media (max-width: 400px) {
+      .shell-page { padding: 12px 12px 36px; }
+      .comm-hero h1 { font-size: 1.55rem; }
+      .feed-title { font-size: 1.08rem; }
+      .reply-item.is-child { margin-left: 20px; }
+      .comm-top-nav a { padding: 6px 8px; font-size: 0.88rem; }
+    }
+
+    /* ============ 手机端（<= 768px）：重构筛选区与信息流卡片 ============ */
+    /* 原布局把分类 chip 用 flex-wrap 铺成 4 行（占 152px），卡片是 1024px 宽的
+       桌面式分隔线列表，手机上手感与信息密度都差。这里做整体接管。 */
+    @media (max-width: 768px) {
+      .shell-page {
+        padding: 0 0 40px;
+        width: 100%;
+        max-width: 100%;
+        font-size: 16px;
+      }
+
+      /* ---- 顶栏：紧凑 + 吸顶 ---- */
+      .comm-top {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        margin-bottom: 0;
+        padding: 10px 14px;
+        gap: 10px;
+        background: rgba(255,255,255,.94);
+        -webkit-backdrop-filter: blur(16px) saturate(1.2);
+        backdrop-filter: blur(16px) saturate(1.2);
+        border-bottom: 1px solid var(--line);
+      }
+      .comm-brand img { width: 28px; height: 28px; }
+      .comm-brand-name { font-size: 1.08rem; }
+      .comm-top-nav { gap: 2px; }
+      .comm-top-nav a, .comm-icon-btn {
+        font-size: 0.9rem;
+        padding: 7px 9px;
+        border-radius: 8px;
+      }
+
+      .shell-page { padding-left: 12px; padding-right: 12px; }
+      .comm-layout {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .comm-rail {
+        position: static;
+        gap: 10px;
+        padding: 0;
+        margin: 0;
+        min-height: 0;
+        border-right: none;
+        background: none;
+      }
+      .comm-stream { padding: 0; max-width: none; }
+      .comm-top { padding-left: 14px; padding-right: 14px; }
+
+      /* ---- Hero：窄屏文案在上、按钮并排 ---- */
+      .comm-hero {
+        margin: 0;
+        padding: 16px 14px 14px;
+        border-radius: 14px;
+      }
+      .comm-hero h1 { font-size: 1.72rem; line-height: 1.2; }
+      .comm-hero p {
+        margin-top: 7px;
+        font-size: 0.9rem;
+        line-height: 1.5;
+      }
+      .comm-hero-actions {
+        margin-top: 12px;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        gap: 8px;
+      }
+      .comm-hero-actions .btn {
+        flex: 1 1 0;
+        text-align: center;
+        padding: 11px 12px;
+        font-size: 0.9rem;
+      }
+
+      /* ---- 筛选区 ---- */
+      .comm-filters {
+        margin: 0;
+        padding: 12px 12px 10px;
+        border-radius: 14px;
+      }
+      .comm-toolbar {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .comm-toolbar .seg button {
+        font-size: 0.86rem;
+        padding: 8px 10px;
+        min-height: 34px;
+      }
+      .search-field input { font-size: 15px; padding: 11px 13px; }
+      .search-field button { padding: 11px 15px; font-size: 0.88rem; }
+
+      /* ---- 分类 chip：单行横向滑动 ---- */
+      .cat-row {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 7px;
+        overflow-x: auto;
+        -ms-overflow-style: none;
+        margin: 0 -4px;
+        padding: 2px 4px;
+      }
+      .cat-row::-webkit-scrollbar { display: none; }
+      .cat-chip {
+        flex: 0 0 auto;
+        white-space: nowrap;
+        font-size: 0.85rem;
+        padding: 8px 13px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: #fff;
+      }
+      .cat-chip.is-on {
+        background: var(--teal-wash);
+        border-color: rgba(10,143,122,.35);
+        font-weight: 600;
+      }
+
+      .feed-meta {
+        margin: 0 0 10px;
+        font-size: 0.8rem;
+      }
+
+      /* ---- 信息流 ---- */
+      .feed {
+        gap: 10px;
+        padding: 0;
+      }
+      .feed-card {
+        grid-template-columns: 40px minmax(0, 1fr);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+        padding: 14px 14px 12px 10px;
+        margin: 0;
+        box-shadow: 0 1px 2px rgba(15,40,55,.04);
+        transform: none;
+      }
+      .feed-card.is-lead {
+        grid-template-columns: 40px minmax(0, 1fr);
+        padding: 16px 14px 14px 10px;
+      }
+      .feed-card.is-lead .feed-title { font-size: 1.2rem; }
+      .feed-idx { font-size: 1.25rem; }
+      .feed-card.is-lead .feed-idx { font-size: 1.35rem; }
+      .feed-card:hover {
+        background: #fff;
+        box-shadow: 0 1px 2px rgba(15,40,55,.04);
+        transform: none;
+      }
+      .feed-card:active {
+        background: rgba(10,143,122,.03);
+        transform: scale(.995);
+      }
+      .feed-card-top { margin-bottom: 4px; gap: 7px; }
+      .type-mark { font-size: 0.68rem; padding: 3px 8px; }
+      .feed-cat { font-size: 0.76rem; }
+      .feed-title {
+        font-size: 1.08rem;
+        line-height: 1.4;
+        margin-bottom: 6px;
+      }
+      .feed-excerpt {
+        font-size: 0.9rem;
+        line-height: 1.56;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+        margin-bottom: 9px;
+      }
+      .feed-foot {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        font-size: 0.76rem;
+        padding-top: 9px;
+        border-top: 1px solid rgba(21,32,40,.06);
+      }
+      .feed-empty {
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: #fff;
+        padding: 40px 16px;
+      }
+
+      /* ---- 分页：居中、按钮加大 ---- */
+      .pager { justify-content: center; padding: 16px 12px 0; margin-top: 0; }
+
+      /* ---- 详情页 ---- */
+      .detail-wrap { padding: 16px 14px 0; max-width: 100%; font-size: 1rem; }
+      .detail-back { margin-bottom: 16px; font-size: 0.92rem; min-height: 36px; }
+      .detail-title { font-size: 1.55rem; line-height: 1.3; }
+      .detail-meta-bar { padding: 12px 0 14px; margin-bottom: 18px; gap: 10px 12px; }
+      .detail-body { font-size: 1.02rem; line-height: 1.78; margin-bottom: 30px; }
+      .detail-body img { max-width: 100%; height: auto; }
+      .detail-body pre { font-size: 0.8rem; padding: 12px; overflow-x: auto; }
+      .detail-body table { display: block; overflow-x: auto; }
+
+      /* ---- 回复 ---- */
+      .replies-sec { padding-top: 22px; }
+      .reply-item { gap: 10px; padding: 14px 0; }
+      .reply-item.is-child { margin-left: 16px; padding-left: 12px; }
+      .reply-text { font-size: 0.98rem; }
+      .reply-compose { padding: 14px; }
+      .reply-actions { flex-wrap: wrap; }
+      .reply-actions .btn { flex: 1 1 auto; min-height: 40px; }
+
+      /* ---- 发帖表单 ---- */
+      .create-wrap { padding: 0 14px; }
+      .create-hd {
+        flex-wrap: wrap;
+        gap: 8px 10px;
+        margin-bottom: 18px;
+        padding-top: 16px;
+      }
+      .create-hd h2 { font-size: 1.3rem; flex: 1 1 100%; order: 3; }
+      .create-hd .btn { min-height: 38px; }
+      .create-form label.field-label { font-size: 0.8rem; }
+      .create-input, .create-select { font-size: 15px; padding: 12px 13px; }
+      .desc-ta, .desc-preview-box { min-height: 220px; max-height: 52vh; font-size: 15px; }
+      .mod-warn { margin-left: 14px; margin-right: 14px; }
+
+      /* 触控目标统一抬高 */
+      .btn { min-height: 38px; }
+      .btn-sm { min-height: 34px; }
+      .btn-link { padding: 6px 2px; }
+    }
+    @supports (scrollbar-width: none) {
+      .cat-row { scrollbar-width: none; }
+    }
+  </style>
+</head>
+<body class="shell">
+<div id="app" class="shell-page">
+
+  <header class="comm-top">
+    <a class="comm-brand" href="/">
+      <img src="/static/logo/agentforge-mark.png?v=20260321" alt="" />
+      <span class="comm-brand-name">AgentForge <em>社区</em></span>
+    </a>
+    <nav class="comm-top-nav" aria-label="站内导航">
+      <a href="/">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l8-8 8 8"/><path d="M6 10v10h4v-5h4v5h4V10"/></svg>
+        对话
+      </a>
+      <a href="/ai-wiki">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h7v14H4z"/><path d="M13 5h7v14h-7z"/></svg>
+        专栏
+      </a>
+      <a href="/analyze?mode=interview&v=20261021c">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+        面试
+      </a>
+    </nav>
+    <div class="comm-top-actions">
+      <div class="notif-wrap" v-if="me && me.user_id != null">
+        <button type="button" class="comm-icon-btn" @click="openMeHub('notif')" title="我的">我的</button>
+        <span class="notif-badge" v-if="badgeTotal > 0">{{ badgeTotal > 99 ? '99+' : badgeTotal }}</span>
+      </div>
+    </div>
+    </header>
+
+  <!-- 我的中心 -->
+  <div class="me-mask" v-if="meOpen" @click="closeMeHub"></div>
+  <aside class="me-drawer" v-if="meOpen" @click.stop>
+    <div class="me-drawer-hd">
+      <h2>我的</h2>
+      <button type="button" class="btn-link" @click="closeMeHub">关闭</button>
+    </div>
+    <div class="me-tabs">
+      <button type="button" :class="{ 'is-on': meTab==='notif' }" @click="switchMeTab('notif')">
+        通知<span v-if="notifUnread"> · {{ notifUnread }}</span>
+      </button>
+      <button type="button" :class="{ 'is-on': meTab==='dm' }" @click="switchMeTab('dm')">
+        私信<span v-if="dmUnread"> · {{ dmUnread }}</span>
+      </button>
+      <button type="button" :class="{ 'is-on': meTab==='follow' }" @click="switchMeTab('follow')">关注</button>
+      <button type="button" :class="{ 'is-on': meTab==='settings' }" @click="switchMeTab('settings')">设置</button>
+        </div>
+    <div class="me-body">
+      <!-- 通知 -->
+      <template v-if="meTab==='notif'">
+        <div class="me-section-hd">
+          <span>全部通知</span>
+          <button type="button" class="btn-link" :disabled="!notifUnread" @click="markAllNotifRead">全部已读</button>
+        </div>
+        <div v-if="!notifItems.length" class="notif-empty">暂无通知</div>
+        <div
+          v-for="n in notifItems" :key="n.id"
+          class="notif-item" :class="{ unread: !n.is_read }"
+          @click="openNotif(n)"
+        >
+          <div>{{ n.body }}</div>
+          <div class="meta">{{ fmt(n.created_at) }}</div>
+        </div>
+      </template>
+
+      <!-- 私信 -->
+      <template v-else-if="meTab==='dm'">
+        <div v-if="!dmActive" class="dm-list">
+          <div v-if="!dmThreads.length" class="notif-empty">暂无私信，可在帖子作者旁发起</div>
+          <div
+            v-for="t in dmThreads" :key="t.id"
+            class="dm-thread-row" :class="{ unread: t.unread > 0 }"
+            @click="openDmThread(t)"
+          >
+            <div class="reply-avatar">{{ (t.peer_name||'?').charAt(0).toUpperCase() }}</div>
+            <div style="flex:1;min-width:0">
+              <div class="name">{{ t.peer_name }}</div>
+              <div class="preview">{{ t.last_body || '新会话' }}</div>
+          </div>
+            <span v-if="t.unread" class="notif-badge" style="position:static">{{ t.unread }}</span>
+          </div>
+        </div>
+        <div v-else class="dm-chat">
+          <div class="dm-chat-hd">
+            <button type="button" class="btn-link" @click="dmActive=null; loadDmThreads()">←</button>
+            <span>{{ dmActive.peer_name }}</span>
+          </div>
+          <div class="dm-msgs" ref="dmMsgsEl">
+            <div v-for="m in dmMessages" :key="m.id" class="dm-bubble" :class="{ mine: m.mine }">{{ m.body }}</div>
+            <div v-if="!dmMessages.length" class="notif-empty">打个招呼吧</div>
+          </div>
+          <div class="dm-compose">
+            <textarea v-model="dmDraft" rows="1" placeholder="输入私信…"
+              @input="autosizeDmTa"
+              @keydown.enter.exact.prevent="sendDm"></textarea>
+            <div class="emoji-wrap">
+              <button type="button" class="emoji-btn" :class="{ 'is-on': emojiOpen && emojiFor==='dm' }"
+                title="表情" @click.stop="toggleEmoji('dm', $event)">😊</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" :disabled="dmBusy || !dmDraft.trim()" @click="sendDm">发送</button>
+          </div>
+        </div>
+          </template>
+
+      <!-- 关注 -->
+      <template v-else-if="meTab==='follow'">
+        <div class="me-tabs" style="border:none;padding:8px 12px 0">
+          <button type="button" :class="{ 'is-on': followSub==='following' }" @click="followSub='following'; loadFollowLists()">我关注的</button>
+          <button type="button" :class="{ 'is-on': followSub==='followers' }" @click="followSub='followers'; loadFollowLists()">关注我的</button>
+          </div>
+        <div v-if="followSub==='following'">
+          <div v-if="!myFollows.length" class="notif-empty">还没有关注任何人</div>
+          <div v-for="u in myFollows" :key="u.user_id" class="follow-row">
+            <button type="button" class="follow-user" @click="openAuthorFeed(u)" title="查看发布">
+              <div class="reply-avatar">{{ (u.author||'?').charAt(0).toUpperCase() }}</div>
+              <div class="name">{{ u.author }}</div>
+            </button>
+            <button type="button" class="btn btn-soft btn-sm" @click.stop="unfollowFromMe(u)">取消关注</button>
+        </div>
+        </div>
+        <div v-else>
+          <div v-if="!myFollowers.length" class="notif-empty">还没有粉丝</div>
+          <div v-for="u in myFollowers" :key="u.user_id" class="follow-row">
+            <button type="button" class="follow-user" @click="openAuthorFeed(u)" title="查看发布">
+              <div class="reply-avatar">{{ (u.author||'?').charAt(0).toUpperCase() }}</div>
+              <div class="name">{{ u.author }}</div>
+            </button>
+            <button v-if="!u.following" type="button" class="btn btn-ghost btn-sm" @click.stop="followFromMe(u)">回关</button>
+            <button v-else type="button" class="btn btn-soft btn-sm" @click.stop="unfollowFromMe(u)">已关注</button>
+            <button type="button" class="btn-link" @click.stop="startDmWith(u.user_id)">私信</button>
+      </div>
+    </div>
+  </template>
+
+      <!-- 设置 -->
+      <template v-else-if="meTab==='settings'">
+        <div class="settings-block" v-if="meSettings">
+          <label>
+            <span>谁可以私信我</span>
+            <select v-model="meSettings.allow_dm" @change="saveMeSettings">
+              <option value="everyone">所有人</option>
+              <option value="followers">仅我关注的人</option>
+              <option value="off">关闭私信</option>
+            </select>
+          </label>
+          <label>
+            <span>回复通知</span>
+            <input type="checkbox" v-model="meSettings.notif_reply" @change="saveMeSettings" />
+          </label>
+          <label>
+            <span>点赞通知</span>
+            <input type="checkbox" v-model="meSettings.notif_like" @change="saveMeSettings" />
+          </label>
+          <label>
+            <span>新关注通知</span>
+            <input type="checkbox" v-model="meSettings.notif_follow" @change="saveMeSettings" />
+          </label>
+          <label>
+            <span>私信通知</span>
+            <input type="checkbox" v-model="meSettings.notif_dm" @change="saveMeSettings" />
+          </label>
+          <div class="settings-emoji-row">
+            <span>表情个性化 · 收藏 {{ emojiFav.length }} · 常用 {{ emojiRecent.length }}</span>
+            <button type="button" class="btn-link" :disabled="!emojiRecent.length" @click="clearEmojiRecent">清除常用</button>
+          </div>
+          <p class="settings-hint">长按或右键表情可收藏；常用随使用自动更新。账号资料请在首页个人中心修改。<a href="/" style="color:var(--teal)">前往首页 →</a></p>
+        </div>
+      </template>
+    </div>
+  </aside>
+
+  <div class="lightbox" v-if="lightboxUrl" @click="lightboxUrl=''">
+    <img :src="lightboxUrl" alt="" @click.stop />
+  </div>
+
+  <div class="emoji-panel emoji-panel-float" v-if="emojiOpen" :style="emojiPanelStyle" @click.stop>
+    <div class="emoji-panel-hd">
+      <button v-for="g in emojiTabList" :key="g.id" type="button"
+        :class="{ 'is-on': emojiGroupId===g.id }" @click="emojiGroupId=g.id; emojiSearch=''">{{ g.name }}</button>
+    </div>
+    <input
+      class="emoji-search"
+      type="search"
+      v-model="emojiSearch"
+      placeholder="搜索：赞、捂脸、庆祝、咖啡…"
+      autocomplete="off"
+      @keydown.stop="onEmojiSearchKey"
+    />
+    <div class="emoji-skin-row" aria-label="肤色">
+      <span>肤色</span>
+      <button
+        v-for="opt in emojiSkinOptions" :key="'skin-'+opt.id"
+        type="button" class="emoji-skin-btn" :class="{ 'is-on': emojiSkin===opt.id }"
+        :title="opt.label" @click="setEmojiSkin(opt.id)"
+      >{{ opt.preview }}</button>
+    </div>
+    <p class="emoji-panel-tip">点击插入 · 方向键选择 · Enter 确认 · 长按/右键收藏 · Esc 关闭</p>
+    <div class="emoji-grid" v-if="emojiItems.length" role="listbox" aria-label="表情列表">
+      <button
+        v-for="(e,i) in emojiItems" :key="'em-'+emojiGroupId+'-'+i+'-'+e"
+        type="button" class="emoji-cell"
+        :class="{ fav: isEmojiFav(e), 'is-focus': emojiFocusIdx===i }"
+        role="option"
+        :aria-selected="emojiFocusIdx===i"
+        :aria-label="(EMOJI_ALIASES[e] || e)"
+        :title="(EMOJI_ALIASES[e] || '') + (isEmojiFav(e) ? ' · 已收藏' : ' · 右键收藏')"
+        @click="insertEmoji(e)"
+        @contextmenu.prevent="toggleEmojiFav(toneEmoji(e))"
+        @pointerdown="onEmojiPressStart(toneEmoji(e), $event)"
+        @pointerup="onEmojiPressEnd"
+        @pointerleave="onEmojiPressEnd"
+        @pointercancel="onEmojiPressEnd"
+      >
+        <span aria-hidden="true">{{ toneEmoji(e) }}</span>
+        <i v-if="isEmojiFav(e) || isEmojiFav(toneEmoji(e))" class="emoji-star" aria-hidden="true">★</i>
+      </button>
+    </div>
+    <div class="emoji-empty" v-else>{{ emojiEmptyHint }}</div>
+  </div>
+
+  <!-- LIST -->
+  <template v-if="view==='list'">
+    <div class="comm-layout">
+      <aside class="comm-rail">
+        <section class="comm-hero">
+          <div class="comm-hero-copy">
+            <h1>AI <em>社区</em></h1>
+            <p>分享项目、提出问题，一眼看清讨论焦点。</p>
+          </div>
+          <div class="comm-hero-actions">
+            <button type="button" class="btn btn-primary" @click="openCreate('project')">分享项目</button>
+            <button type="button" class="btn btn-ghost" @click="openCreate('question')">发布问题</button>
+          </div>
+        </section>
+
+        <div class="comm-filters">
+          <div class="comm-toolbar">
+            <div>
+              <p class="rail-label">浏览</p>
+              <div class="seg" role="tablist">
+                <button type="button" :class="{ 'is-on': feedTab==='recommend' }" @click="feedTab='recommend'; clearAuthorFilter()">推荐</button>
+                <button type="button" :class="{ 'is-on': feedTab==='following' }" @click="authorFilter=null; feedTab='following'; loadPosts(1)">关注</button>
+              </div>
+            </div>
+            <div>
+              <p class="rail-label">类型</p>
+              <div class="seg" role="tablist">
+                <button type="button" :class="{ 'is-on': activeType==='all' }" @click="activeType='all'; loadPosts(1)">全部</button>
+                <button type="button" :class="{ 'is-on': activeType==='project' }" @click="activeType='project'; loadPosts(1)">项目</button>
+                <button type="button" :class="{ 'is-on': activeType==='question' }" @click="activeType='question'; loadPosts(1)">问题</button>
+              </div>
+            </div>
+            <div v-if="feedTab==='recommend'">
+              <p class="rail-label">搜索</p>
+              <div class="search-field">
+                <input v-model="keyword" type="search" placeholder="标题或内容…" @keyup.enter="loadPosts(1)" />
+                <button type="button" @click="loadPosts(1)">搜</button>
+              </div>
+            </div>
+            <div>
+              <p class="rail-label">分类</p>
+              <div class="cat-row">
+                <button
+                  v-for="c in categories" :key="c" type="button" class="cat-chip"
+                  :class="{ 'is-on': activeCategory===c }"
+                  @click="activeCategory=c; loadPosts(1)"
+                >{{ c }}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="comm-stream">
+        <div class="author-filter-bar" v-if="authorFilter">
+          <span>正在查看 <strong>{{ authorFilter.author || ('用户'+authorFilter.user_id) }}</strong> 的发布</span>
+          <button type="button" class="btn-link" style="margin-left:auto" @click="clearAuthorFilter">清除筛选</button>
+        </div>
+        <div class="feed-meta" v-if="total > 0 || authorFilter || !loading">
+          <span><strong>{{ total }}</strong> 条内容</span>
+          <span>{{ feedTab==='following' ? '关注动态' : (activeType==='project' ? '项目分享' : (activeType==='question' ? '问题讨论' : '推荐流')) }}</span>
+        </div>
+
+        <div class="feed" v-loading="loading">
+          <template v-if="!loading && postList.length === 0">
+            <div class="feed-empty" v-if="emptyReason==='login_required'">
+              <h3>登录后查看关注动态</h3>
+              <p><a href="/" style="color:var(--teal)">返回对话页登录</a>，或切换到「推荐」</p>
+            </div>
+            <div class="feed-empty" v-else-if="emptyReason==='no_follows'">
+              <h3>还没有关注任何人</h3>
+              <p>去推荐流发现感兴趣的作者</p>
+              <div class="suggest-authors" v-if="suggestAuthors.length">
+                <button v-for="a in suggestAuthors" :key="a.user_id" type="button" class="btn btn-ghost btn-sm"
+                  @click.stop="followAuthor(a.user_id)">关注 {{ a.author }}</button>
+              </div>
+              <div style="margin-top:14px">
+                <button type="button" class="btn-link" @click="feedTab='recommend'; loadPosts(1)">去推荐看看 →</button>
+              </div>
+            </div>
+            <div class="feed-empty" v-else-if="authorFilter">
+              <h3>{{ authorFilter.author || '该用户' }} 还没有发布</h3>
+              <p><button type="button" class="btn-link" @click="clearAuthorFilter">返回全部内容 →</button></p>
+            </div>
+            <div class="feed-empty" v-else>
+              <h3>暂无帖子</h3>
+              <p>成为第一个分享的人</p>
+            </div>
+          </template>
+
+          <button
+            v-for="(p, i) in postList" :key="'p-'+p.id"
+            type="button" class="feed-card"
+            :class="[
+              p.post_type==='project' ? 'is-project' : 'is-question',
+              i === 0 && page === 1 ? 'is-lead' : ''
+            ]"
+            :style="{ animationDelay: Math.min(i, 8) * 0.03 + 's' }"
+            @click="openDetail(p.id)"
+          >
+            <div class="feed-idx">{{ String((page - 1) * pageSize + i + 1).padStart(2, '0') }}</div>
+            <div class="feed-card-top">
+              <span class="type-mark" :class="p.post_type==='project'?'project':'question'">
+                {{ p.post_type==='project'?'项目':'问题' }}
+              </span>
+              <span class="feed-cat">{{ p.category || '其他' }}</span>
+          </div>
+            <h2 class="feed-title">{{ p.title || '(无标题)' }}</h2>
+            <p class="feed-excerpt" v-if="excerpt(p)">{{ excerpt(p) }}</p>
+            <div class="feed-foot">
+              <span class="feed-author">
+                <span class="feed-avatar">{{ (p.username || p.author || '?').charAt(0).toUpperCase() }}</span>
+                {{ p.username || p.author || '匿名' }}
+              </span>
+              <span>{{ fmt(p.created_at) }}</span>
+              <span class="feed-stats">
+                <span>{{ p.like_count||0 }} 赞</span>
+                <span>{{ p.reply_count||0 }} 回复</span>
+                <span v-if="p.attachment_name">附件</span>
+                <span v-else-if="p.project_link">链接</span>
+              </span>
+        </div>
+          </button>
+        </div>
+
+        <div class="pager" v-if="total > pageSize">
+          <el-pagination background layout="prev, pager, next" :total="total" :page-size="pageSize"
+            :current-page="page" @current-change="(n)=>loadPosts(n)" />
+        </div>
+      </section>
+    </div>
+  </template>
+
+  <!-- CREATE -->
+  <template v-else-if="view==='create'">
+    <div class="create-wrap">
+      <header class="create-hd">
+        <button type="button" class="detail-back" @click="view='list'">← 返回</button>
+        <h2>{{ form.post_type==='project'?'分享项目':'发布问题' }}</h2>
+        <button type="button" class="btn btn-soft btn-sm" @click="view='list'">取消</button>
+        <button type="button" class="btn btn-primary btn-sm" :disabled="busy || !!modHint" @click="submitCreate">
+          {{ busy ? '发布中…' : (modHint ? '待修改' : '发布') }}
+        </button>
+    </header>
+
+      <div v-if="modHint" class="mod-warn">
+        <span class="mod-warn-ico">!</span>
+        <span>内容审核未通过：{{ modHint }}</span>
+      </div>
+
+      <div class="create-form">
+        <div class="field">
+          <label class="field-label">标题</label>
+          <input class="create-input" v-model="form.title" maxlength="100" placeholder="一句话概括" @input="scheduleModCheck" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label class="field-label">分类</label>
+            <select class="create-select" v-model="form.category">
+              <option v-for="c in categories.filter(x=>x!=='全部')" :key="c" :value="c">{{ c }}</option>
+            </select>
+          </div>
+          <div class="field" v-if="form.post_type==='project'">
+            <label class="field-label">项目链接</label>
+            <input class="create-input" v-model="form.project_link" placeholder="GitHub 或其他地址" />
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label">{{ form.post_type==='project'?'上传项目 ZIP / 说明文档':'上传附件（可选）' }}</label>
+          <div class="file-pick">
+            <div class="file-pick-title">选择文件</div>
+            <input type="file" accept=".zip,.md,.txt,.markdown,.pdf,.docx,application/zip" @change="onAttach" />
+            <div class="file-pick-meta" v-if="form.attachment">
+              已选：<strong>{{ form.attachment.name }}</strong>（{{ prettySize(form.attachment.size) }}）
+              <button type="button" class="btn-link" style="margin-left:8px;color:#b54a3c" @click="clearAttach">清除</button>
+            </div>
+            <div class="file-pick-meta" v-else>支持 ZIP / md / txt / pdf / docx</div>
+          </div>
+          <div class="upload-actions">
+            <button type="button" class="btn btn-ghost btn-sm" :disabled="!form.attachment || extractBusy" @click="() => extractReadme(false)">
+              {{ extractBusy ? '提取中…' : '从附件提取 README' }}
+            </button>
+            <span style="color:var(--muted);font-size:12px" v-if="extractHint">{{ extractHint }}</span>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label">{{ form.post_type==='project'?'项目说明':'详细描述' }}</label>
+          <div class="desc-toolbar">
+            <div class="seg" v-if="form.post_type==='project'">
+              <button type="button" :class="{ 'is-on': !descPreview }" @click="descPreview=false">编辑</button>
+              <button type="button" :class="{ 'is-on': descPreview }" @click="descPreview=true">预览</button>
+            </div>
+            <div class="emoji-wrap" v-if="form.post_type!=='project' || !descPreview">
+              <button type="button" class="emoji-btn" :class="{ 'is-on': emojiOpen && emojiFor==='post' }"
+                title="表情" @click.stop="toggleEmoji('post', $event)">😊</button>
+            </div>
+            </div>
+            <textarea
+              v-if="form.post_type!=='project' || !descPreview"
+              class="desc-ta"
+              v-model="form.content"
+            @input="scheduleModCheck"
+            :placeholder="form.post_type==='project'?'支持 Markdown；可从 zip 导入 README…':'描述问题背景、现象与期望…'"
+            ></textarea>
+          <div v-else class="desc-preview-box detail-body">
+            <div v-if="!(form.content||'').trim()" style="color:var(--muted)">暂无内容</div>
+              <div v-else v-html="renderMd(form.content)"></div>
+            </div>
+          </div>
+      </div>
+    </div>
+  </template>
+
+  <!-- DETAIL -->
+  <template v-else-if="view==='detail'">
+    <article class="detail-wrap" v-if="detail">
+      <button type="button" class="detail-back" @click="view='list'; loadPosts(page)">← 返回社区</button>
+
+      <div class="detail-marks">
+        <span class="type-mark" :class="detail.post_type==='project'?'project':'question'">
+          {{ detail.post_type==='project'?'项目':'问题' }}
+        </span>
+        <span class="feed-cat">{{ detail.category }}</span>
+      </div>
+
+      <h1 class="detail-title">{{ detail.title }}</h1>
+
+      <div class="detail-meta-bar">
+        <div class="author-avatar">{{ ((detail.username || detail.author || '?')+'').charAt(0).toUpperCase() }}</div>
+        <div class="author-info">
+          <div class="author-name">{{ detail.username || detail.author }}</div>
+          <div class="author-sub">{{ fmt(detail.created_at) }} · {{ detail.like_count||0 }} 赞 · {{ detail.view_count||0 }} 浏览</div>
+      </div>
+        <div class="detail-meta-ops">
+          <button type="button" class="btn btn-sm" :class="detail.liked_by_me ? 'btn-primary' : 'btn-ghost'"
+            :disabled="likeBusy" @click="toggleLike">
+            {{ detail.liked_by_me ? '已赞' : '点赞' }} {{ detail.like_count||0 }}
+          </button>
+          <button
+            v-if="canFollowAuthor" type="button"
+            class="btn btn-sm" :class="detail.following_author ? 'btn-soft' : 'btn-ghost'"
+            :disabled="followBusy" @click="toggleFollow"
+          >{{ detail.following_author ? '已关注' : '关注' }}</button>
+          <button
+            v-if="canFollowAuthor" type="button" class="btn btn-ghost btn-sm"
+            :disabled="dmBusy" @click="startDmWith(detail.user_id)"
+          >私信</button>
+          <button v-if="detail.attachment_name" type="button" class="btn btn-ghost btn-sm" @click="downloadAttach">
+            下载附件
+          </button>
+          <button v-if="detail.project_link" type="button" class="btn btn-ghost btn-sm"
+            @click="safeOpenLink(detail.project_link)">打开链接</button>
+          <button v-if="canReport" type="button" class="btn-link" :disabled="niBusy" @click="markNotInterested">不感兴趣</button>
+          <button v-if="canReport" type="button" class="btn-link" :disabled="reportBusy" @click="reportPost">举报</button>
+          <button v-if="canDelete" type="button" class="btn btn-danger btn-sm" :disabled="delBusy" @click="deletePost">删除</button>
+      </div>
+      </div>
+
+      <div class="detail-body" v-html="renderMd(detail.body||detail.content||'')"></div>
+
+      <section class="replies-sec">
+        <h2 class="replies-hd">回复 <span>{{ replyTotal }}</span></h2>
+
+        <div v-if="!(detail.replies||[]).length" class="reply-empty">还没有回复，来写第一条吧。</div>
+
+        <template v-for="r in (detail.replies||[])" :key="r.id">
+          <div class="reply-item">
+        <div class="reply-avatar">{{ (r.author||'?').charAt(0).toUpperCase() }}</div>
+            <div class="reply-body">
+              <div class="reply-meta"><strong>{{ r.author }}</strong> · {{ fmt(r.created_at) }}</div>
+              <div class="reply-text" v-if="r.body && r.body !== '[图片]' && r.body !== '[附件]'">{{ r.body }}</div>
+              <div class="reply-imgs" v-if="(r.images||[]).length">
+                <img v-for="(im,ii) in r.images" :key="ii" :src="im.url" :alt="im.name||''" @click="lightboxUrl=im.url" />
+        </div>
+              <div class="reply-file-chip" v-if="r.attachment_name && r.attachment_url">
+                附件：<a :href="r.attachment_url">{{ r.attachment_name }}</a>
+      </div>
+              <div class="reply-ops">
+                <button type="button" class="btn-link" :class="{ 'is-liked': r.liked_by_me }"
+                  :disabled="replyLikeBusy===r.id" @click="toggleReplyLike(r)">
+                  {{ r.liked_by_me ? '已赞' : '赞' }}{{ r.like_count ? ' ' + r.like_count : '' }}
+                </button>
+                <button type="button" class="btn-link" @click="startReplyTo(r)">回复</button>
+                <button v-if="canDeleteReply(r)" type="button" class="btn-link"
+                  :disabled="replyDelBusy===r.id" @click="deleteReply(r)">删除</button>
+              </div>
+              <div class="reply-inline" v-if="replyTarget && replyTarget.id===r.id">
+                <div class="reply-compose-row">
+                  <textarea class="reply-ta" v-model="replyContent" rows="1"
+                    :placeholder="'回复 @' + r.author + '…'"
+                    @input="autosizeReplyTa"
+          @keydown.ctrl.enter.exact.prevent="submitReply"></textarea>
+        <div class="reply-actions">
+                    <label class="reply-img-btn" title="添加附件（图片/文件）">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21.44 11.05l-8.49 8.49a5.5 5.5 0 01-7.78-7.78l8.49-8.49a3.5 3.5 0 014.95 4.95l-8.49 8.49a1.5 1.5 0 01-2.12-2.12l7.78-7.78"/>
+                      </svg>
+                      <input type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.md,.zip,.docx,image/*,application/pdf,application/zip" multiple @change="onReplyFiles" />
+                    </label>
+                    <div class="emoji-wrap">
+                      <button type="button" class="emoji-btn" :class="{ 'is-on': emojiOpen && emojiFor==='reply' }"
+                        title="表情" @click.stop="toggleEmoji('reply', $event)">😊</button>
+                    </div>
+                    <button type="button" class="btn btn-primary btn-sm"
+                      :disabled="replyBusy || (!replyContent.trim() && !replyFiles.length && !replyAttach)" @click="submitReply">
+            {{ replyBusy ? '发送中…' : '发送' }}
+          </button>
+        </div>
+      </div>
+                <div class="reply-pick-previews" v-if="replyFiles.length">
+                  <div class="thumb" v-for="(f,i) in replyFilePreviews" :key="'img-'+i">
+                    <img :src="f" alt="" />
+                    <button type="button" @click="removeReplyFile(i)">×</button>
+                  </div>
+                </div>
+                <div class="reply-pick-file" v-if="replyAttach">
+                  {{ replyAttach.name }}（{{ prettySize(replyAttach.size) }}）
+                  <button type="button" @click="clearReplyAttach">清除</button>
+                </div>
+                <button type="button" class="btn-link" style="margin-top:8px" @click="cancelReplyTo">取消</button>
+              </div>
+            </div>
+          </div>
+          <div class="reply-children" v-if="(r.children||[]).length">
+            <div v-for="c in r.children" :key="c.id" class="reply-item is-child">
+              <div class="reply-avatar">{{ (c.author||'?').charAt(0).toUpperCase() }}</div>
+              <div class="reply-body">
+                <div class="reply-meta"><strong>{{ c.author }}</strong> · {{ fmt(c.created_at) }}</div>
+                <div class="reply-text" v-if="c.body && c.body !== '[图片]' && c.body !== '[附件]'">
+                  <span class="reply-to-tag" v-if="c.reply_to">@{{ c.reply_to }}</span>{{ c.body }}
+                </div>
+                <div class="reply-imgs" v-if="(c.images||[]).length">
+                  <img v-for="(im,ii) in c.images" :key="ii" :src="im.url" :alt="im.name||''" @click="lightboxUrl=im.url" />
+                </div>
+                <div class="reply-file-chip" v-if="c.attachment_name && c.attachment_url">
+                  附件：<a :href="c.attachment_url">{{ c.attachment_name }}</a>
+                </div>
+                <div class="reply-ops">
+                  <button type="button" class="btn-link" :class="{ 'is-liked': c.liked_by_me }"
+                    :disabled="replyLikeBusy===c.id" @click="toggleReplyLike(c)">
+                    {{ c.liked_by_me ? '已赞' : '赞' }}{{ c.like_count ? ' ' + c.like_count : '' }}
+                  </button>
+                  <button type="button" class="btn-link" @click="startReplyTo(c, r)">回复</button>
+                  <button v-if="canDeleteReply(c)" type="button" class="btn-link"
+                    :disabled="replyDelBusy===c.id" @click="deleteReply(c)">删除</button>
+                </div>
+                <div class="reply-inline" v-if="replyTarget && replyTarget.id===c.id">
+                  <div class="reply-compose-row">
+                    <textarea class="reply-ta" v-model="replyContent" rows="1"
+                      :placeholder="'回复 @' + c.author + '…'"
+                      @input="autosizeReplyTa"
+                      @keydown.ctrl.enter.exact.prevent="submitReply"></textarea>
+                    <div class="reply-actions">
+                      <label class="reply-img-btn" title="添加附件（图片/文件）">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M21.44 11.05l-8.49 8.49a5.5 5.5 0 01-7.78-7.78l8.49-8.49a3.5 3.5 0 014.95 4.95l-8.49 8.49a1.5 1.5 0 01-2.12-2.12l7.78-7.78"/>
+                        </svg>
+                        <input type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.md,.zip,.docx,image/*,application/pdf,application/zip" multiple @change="onReplyFiles" />
+                      </label>
+                      <div class="emoji-wrap">
+                        <button type="button" class="emoji-btn" :class="{ 'is-on': emojiOpen && emojiFor==='reply' }"
+                          title="表情" @click.stop="toggleEmoji('reply', $event)">😊</button>
+                      </div>
+                      <button type="button" class="btn btn-primary btn-sm"
+                        :disabled="replyBusy || (!replyContent.trim() && !replyFiles.length && !replyAttach)" @click="submitReply">
+                        {{ replyBusy ? '发送中…' : '发送' }}
+                      </button>
+                    </div>
+                  </div>
+                  <div class="reply-pick-previews" v-if="replyFiles.length">
+                    <div class="thumb" v-for="(f,i) in replyFilePreviews" :key="'cimg-'+i">
+                      <img :src="f" alt="" />
+                      <button type="button" @click="removeReplyFile(i)">×</button>
+                    </div>
+                  </div>
+                  <div class="reply-pick-file" v-if="replyAttach">
+                    {{ replyAttach.name }}（{{ prettySize(replyAttach.size) }}）
+                    <button type="button" @click="clearReplyAttach">清除</button>
+                  </div>
+                  <button type="button" class="btn-link" style="margin-top:8px" @click="cancelReplyTo">取消</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <div class="reply-compose" v-if="!replyTarget">
+          <div class="reply-compose-row">
+            <textarea class="reply-ta" v-model="replyContent" rows="1" placeholder="写下你的想法…"
+              @input="autosizeReplyTa"
+              @keydown.ctrl.enter.exact.prevent="submitReply"></textarea>
+            <div class="reply-actions">
+              <label class="reply-img-btn" title="添加附件（图片/文件）">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21.44 11.05l-8.49 8.49a5.5 5.5 0 01-7.78-7.78l8.49-8.49a3.5 3.5 0 014.95 4.95l-8.49 8.49a1.5 1.5 0 01-2.12-2.12l7.78-7.78"/>
+                </svg>
+                <input type="file" accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.txt,.md,.zip,.docx,image/*,application/pdf,application/zip" multiple @change="onReplyFiles" />
+              </label>
+              <div class="emoji-wrap">
+                <button type="button" class="emoji-btn" :class="{ 'is-on': emojiOpen && emojiFor==='reply' }"
+                  title="表情" @click.stop="toggleEmoji('reply', $event)">😊</button>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm"
+                :disabled="replyBusy || (!replyContent.trim() && !replyFiles.length && !replyAttach)" @click="submitReply">
+                {{ replyBusy ? '发送中…' : '发送' }}
+              </button>
+            </div>
+          </div>
+          <div class="reply-pick-previews" v-if="replyFiles.length">
+            <div class="thumb" v-for="(f,i) in replyFilePreviews" :key="'mimg-'+i">
+              <img :src="f" alt="" />
+              <button type="button" @click="removeReplyFile(i)">×</button>
+            </div>
+          </div>
+          <div class="reply-pick-file" v-if="replyAttach">
+            {{ replyAttach.name }}（{{ prettySize(replyAttach.size) }}）
+            <button type="button" @click="clearReplyAttach">清除</button>
+          </div>
+          <p class="reply-compose-hint">支持图片 / pdf / txt / md / zip / docx · Ctrl + Enter 发送</p>
+        </div>
+        <div v-else style="margin-top:16px">
+          <button type="button" class="btn-link" @click="cancelReplyTo">写一条顶层评论 →</button>
+        </div>
+      </section>
+    </article>
+  </template>
+</div>
+<script>
+const { createApp, ref, computed, onMounted, onUnmounted, nextTick } = Vue;
+createApp({
+  setup() {
+    const view = ref('list');
+    const feedTab = ref('recommend');
+    const feedAlgo = ref('');
+    const emptyReason = ref('');
+    const suggestAuthors = ref([]);
+    const categories = ref(['全部','机器学习','深度学习','自然语言处理','计算机视觉','强化学习','数据挖掘','知识图谱','语音识别','推荐系统','大模型与AIGC','实训交流','其他']);
+    const activeCategory = ref('全部');
+    const activeType = ref('all');
+    const keyword = ref('');
+    const authorFilter = ref(null);
+    const posts = ref([]);
+    const postList = computed(() => Array.isArray(posts.value) ? posts.value : []);
+    const loading = ref(false);
+    const busy = ref(false);
+    const extractBusy = ref(false);
+    const extractHint = ref('');
+    const modHint = ref('');      // 内容审核预检提示
+    const modBusy = ref(false);
+    let _modTimer = null;
+    const descPreview = ref(false);
+    const delBusy = ref(false);
+    const likeBusy = ref(false);
+    const followBusy = ref(false);
+    const reportBusy = ref(false);
+    const niBusy = ref(false);
+    const meOpen = ref(false);
+    const meTab = ref('notif');
+    const notifItems = ref([]);
+    const notifUnread = ref(0);
+    const dmUnread = ref(0);
+    const badgeTotal = computed(() => (notifUnread.value || 0) + (dmUnread.value || 0));
+    const dmThreads = ref([]);
+    const dmActive = ref(null);
+    const dmMessages = ref([]);
+    const dmDraft = ref('');
+    const dmBusy = ref(false);
+    const dmMsgsEl = ref(null);
+    const emojiOpen = ref(false);
+    const emojiFor = ref('reply');
+    const emojiGroupId = ref('recent');
+    const emojiPanelStyle = ref({});
+    const emojiRecent = ref([]);
+    const emojiFav = ref([]);
+    const emojiRecentMeta = ref({});
+    const emojiSearch = ref('');
+    const emojiSkin = ref(0);
+    const emojiFocusIdx = ref(-1);
+    const emojiTargetEl = ref(null);
+    const emojiPrefsDirty = ref(false);
+    const emojiExtraGroups = ref([]);
+    const EMOJI_LS_LEGACY = 'ts_community_emoji_prefs_v1';
+    const EMOJI_RECENT_MAX = 24;
+    const EMOJI_TONE_MOD = ['', '\uD83C\uDFFB', '\uD83C\uDFFC', '\uD83C\uDFFD', '\uD83C\uDFFE', '\uD83C\uDFFF'];
+    const EMOJI_TONABLE = new Set(['👍','👎','👌','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','✋','🤚','🖐️','🖖','👋','👏','🙌','👐','🤲','🙏','💪','✍️','💅','🤳','👊','✊','🤛','🤜','🤏']);
+    const emojiSkinOptions = [
+      { id: 0, label: '默认', preview: '✋' },
+      { id: 1, label: '浅', preview: '✋🏻' },
+      { id: 2, label: '中浅', preview: '✋🏼' },
+      { id: 3, label: '中', preview: '✋🏽' },
+      { id: 4, label: '中深', preview: '✋\uD83C\uDFFE' },
+      { id: 5, label: '深', preview: '✋🏿' },
+    ];
+    const EMOJI_ALIASES = {
+      '😀':'笑 开心 高兴 grin','😃':'大笑 开心','😄':'笑脸 开心','😁':'露齿笑','😆':'哈哈 笑抽','😅':'尴尬 冷汗','😂':'哭笑 笑哭 捂脸笑','🤣':'捧腹 大笑',
+      '😊':'微笑 开心 礼貌','😇':'天使 无辜','🙂':'微笑','😉':'眨眼 俏皮','😌':'安心 放松','😍':'花痴 爱慕 喜欢','🥰':'喜欢 爱心脸','😘':'飞吻 亲亲',
+      '😗':'吻','😙':'吻','😚':'吻','😋':'好吃 馋','😛':'吐舌','😜':'搞怪 吐舌','🤪':'疯狂 搞怪','😝':'闭眼吐舌','🤑':'发财 钱',
+      '🤗':'拥抱 抱抱','🤭':'偷笑 捂嘴','🤫':'嘘 安静','🤔':'思考 嗯','🤐':'闭嘴','🤨':'怀疑 挑眉','😐':'冷漠 平淡','😑':'无语',
+      '😶':'无语 沉默','🙄':'白眼','😏':'坏笑','😣':'难受','😥':'失望 出汗','😮':'惊讶 哇','😯':'吃惊','😪':'困 想睡','😫':'疲惫',
+      '🥱':'打哈欠 困','😴':'睡觉','🤤':'流口水','😒':'不屑','😓':'汗','😔':'失落','😕':'困惑','🙃':'倒脸 无奈','😲':'震惊',
+      '☹️':'皱眉 难过','🙁':'难过','😖':'纠结','😞':'失望','😟':'担心','😤':'傲娇 哼','😢':'哭 难过','😭':'大哭','😦':'吃惊',
+      '😧':'痛苦','😨':'害怕','😩':'累','🤯':'爆炸 震惊','😬':'龇牙 尴尬','😰':'焦虑','😱':'尖叫 害怕','🥵':'热','🥶':'冷',
+      '😳':'脸红 害羞','😵':'晕','🥴':'醉','😠':'生气','😡':'怒 生气','🤬':'骂人','😷':'口罩 生病','🤒':'发烧','🤕':'受伤',
+      '🤢':'恶心','🤮':'吐','🤧':'打喷嚏','🥳':'派对 庆祝','🥺':'可怜 恳求','🤠':'牛仔','🤡':'小丑','🤥':'撒谎','🧐':'审视',
+      '🤓':'眼镜 学霸','😈':'坏笑 恶魔','👿':'生气恶魔','👹':'鬼','👺':'天狗','💀':'骷髅','👻':'幽灵 鬼','👽':'外星人','🤖':'机器人',
+      '💩':'便便 屎','😺':'猫笑','😸':'猫开心','😹':'猫哭笑','😻':'猫爱心','😼':'猫坏笑','😽':'猫吻','🙀':'猫吃惊','😿':'猫哭','😾':'猫生气',
+      '👍':'赞 好 棒 同意 like','👎':'踩 差 反对','👌':'好的 ok 没问题','✌️':'耶 胜利 剪刀','🤞':'祈祷 保佑 交叉','🤟':'爱你','🤘':'摇滚',
+      '🤙':'打电话','👈':'左','👉':'右','👆':'上','👇':'下','☝️':'指上','✋':'停 手','🤚':'举手','🖐️':'手掌','🖖':'星际',
+      '👋':'拜拜 你好 挥手','👏':'鼓掌 厉害','🙌':'举手 庆祝','👐':'张开手','🤲':'捧','🤝':'握手 合作','🙏':'谢谢 拜托 祈祷',
+      '💪':'加油 肌肉 强','🦾':'机械臂','✍️':'写','💅':'美甲','🤳':'自拍','👊':'出拳','✊':'拳头','🤛':'左拳','🤜':'右拳','🤏':'一点点',
+      '❤️':'爱心 红心 喜欢 爱','🧡':'橙心','💛':'黄心','💚':'绿心','💙':'蓝心','💜':'紫心','🖤':'黑心','🤍':'白心','🤎':'棕心',
+      '💔':'心碎 分手','❣️':'心叹号','💕':'两颗心','💞':'旋转心','💓':'心跳','💗':'成长心','💖':'闪亮心','💘':'丘比特','💝':'礼物心','💟':'心装饰',
+      '✨':'闪亮 星星','⭐':'星星','🌟':'闪光星','💫':'晕眩星','🔥':'火 热门 燃','💯':'满分 一百','🎉':'庆祝 恭喜 party','🎊':'彩带 庆祝',
+      '🎈':'气球','🎁':'礼物','🏆':'奖杯 冠军','🥇':'金牌','🥈':'银牌','🥉':'铜牌','⚽':'足球','🏀':'篮球','🎯':'靶心 目标',
+      '🎮':'游戏','🎲':'骰子','🧩':'拼图','🎵':'音符','🎶':'音乐','💬':'对话 气泡','💭':'想法 气泡','✅':'对 完成 勾','❌':'错 叉 取消',
+      '❓':'问号','❗':'感叹号','💤':'睡觉 zzz','👀':'眼睛 看看','🌹':'玫瑰','🌸':'樱花','🌺':'花','🌻':'向日葵','🍀':'四叶草 幸运',
+      '🌈':'彩虹','☀️':'太阳 晴','🌙':'月亮 夜晚','⚡':'闪电 能量','❄️':'雪花 冷','🌊':'海浪',
+    };
+    const emojiBaseGroups = [
+      { id: 'face', name: '表情', items: ['😀','😃','😄','😁','😆','😅','😂','🤣','😊','😇','🙂','😉','😌','😍','🥰','😘','😗','😙','😚','😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','🙄','😏','😣','😥','😮','😯','😪','😫','🥱','😴','🤤','😒','😓','😔','😕','🙃','😲','☹️','🙁','😖','😞','😟','😤','😢','😭','😦','😧','😨','😩','🤯','😬','😰','😱','🥵','🥶','😳','😵','🥴','😠','😡','🤬','😷','🤒','🤕','🤢','🤮','🤧','🥳','🥺','🤠','🤡','🤥','🧐','🤓','😈','👿','👹','👺','💀','👻','👽','🤖','💩','😺','😸','😹','😻','😼','😽','🙀','😿','😾'] },
+      { id: 'hand', name: '手势', items: ['👍','👎','👌','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','✋','🤚','🖐️','🖖','👋','👏','🙌','👐','🤲','🤝','🙏','💪','🦾','✍️','💅','🤳','👊','✊','🤛','🤜','🤏'] },
+      { id: 'heart', name: '心情', items: ['❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','✨','⭐','🌟','💫','🔥','💯','🎉','🎊'] },
+      { id: 'sym', name: '符号', items: ['🎈','🎁','🏆','🥇','🥈','🥉','⚽','🏀','🎯','🎮','🎲','🧩','🎵','🎶','💬','💭','✅','❌','❓','❗','💤','👀','🌹','🌸','🌺','🌻','🍀','🌈','☀️','🌙','⚡','❄️','🌊'] },
+    ];
+    const emojiAllGroups = computed(() => emojiBaseGroups.concat(emojiExtraGroups.value || []));
+    const emojiTabList = computed(() => ([
+      { id: 'recent', name: '常用' },
+      { id: 'fav', name: '收藏' },
+      ...emojiAllGroups.value.map(g => ({ id: g.id, name: g.name })),
+    ]));
+    function toneEmoji(em) {
+      const base = String(em || '');
+      if (!base || !EMOJI_TONABLE.has(base)) return base;
+      const skin = Number(emojiSkin.value) || 0;
+      if (skin <= 0 || skin >= EMOJI_TONE_MOD.length) return base;
+      return base + EMOJI_TONE_MOD[skin];
+    }
+    function emojiMatchQuery(em, q) {
+      if (!q) return true;
+      if (String(em).includes(q)) return true;
+      const aliases = String(EMOJI_ALIASES[em] || '').toLowerCase();
+      return aliases.includes(q);
+    }
+    function emojiScore(em) {
+      const m = emojiRecentMeta.value[em] || {};
+      const n = Number(m.n) || 1;
+      const t = Number(m.t) || 0;
+      const ageH = Math.max(0, (Date.now() - t) / 3600000);
+      const decay = Math.pow(0.5, ageH / 72);
+      return n * decay;
+    }
+    function rankedRecentList() {
+      return uniqEmojiList(emojiRecent.value, EMOJI_RECENT_MAX)
+        .slice()
+        .sort((a, b) => emojiScore(b) - emojiScore(a) || String(a).localeCompare(String(b)));
+    }
+    function allCatalogEmojis() {
+      const out = [];
+      const seen = new Set();
+      for (const g of emojiAllGroups.value) {
+        for (const e of g.items) {
+          if (seen.has(e)) continue;
+          seen.add(e);
+          out.push(e);
+        }
+      }
+      return out;
+    }
+    const emojiItems = computed(() => {
+      const q = String(emojiSearch.value || '').trim().toLowerCase();
+      if (q) {
+        return allCatalogEmojis().filter((e) => emojiMatchQuery(e, q));
+      }
+      if (emojiGroupId.value === 'recent') return rankedRecentList();
+      if (emojiGroupId.value === 'fav') return emojiFav.value.slice();
+      const g = emojiAllGroups.value.find(x => x.id === emojiGroupId.value);
+      return g ? g.items : emojiBaseGroups[0].items;
+    });
+    const emojiEmptyHint = computed(() => {
+      if (String(emojiSearch.value || '').trim()) return '没有匹配的表情，换个词试试';
+      if (emojiGroupId.value === 'recent') return '还没有常用表情，点选下方分类开始使用';
+      if (emojiGroupId.value === 'fav') return '长按或右键表情即可收藏到这里';
+      return '暂无表情';
+    });
+    let _emojiPressTimer = null;
+    let _emojiPressFired = false;
+    let _emojiSyncTimer = null;
+    let _emojiDirtyTimer = null;
+    function emojiStorageKey() {
+      const uid = me.value && me.value.user_id != null ? String(me.value.user_id) : 'anon';
+      return EMOJI_LS_LEGACY + '_' + uid;
+    }
+    function uniqEmojiList(list, limit) {
+      const out = [];
+      const seen = new Set();
+      for (const x of Array.isArray(list) ? list : []) {
+        const s = String(x || '');
+        if (!s || seen.has(s)) continue;
+        seen.add(s);
+        out.push(s);
+        if (out.length >= limit) break;
+      }
+      return out;
+    }
+    function mergeEmojiLists(primary, secondary, limit) {
+      return uniqEmojiList([].concat(primary || [], secondary || []), limit);
+    }
+    function mirrorEmojiIntoSettings() {
+      if (!meSettings.value) return;
+      meSettings.value = {
+        ...meSettings.value,
+        emoji_recent: emojiRecent.value.slice(),
+        emoji_fav: emojiFav.value.slice(),
+        emoji_skin: Number(emojiSkin.value) || 0,
+      };
+    }
+    async function loadEmojiCatalog() {
+      try {
+        const r = await fetch('/static/emoji/catalog.zh.json?v=20261029', { credentials: 'same-origin' });
+        if (!r.ok) return;
+        const j = await r.json();
+        const groups = Array.isArray(j.groups) ? j.groups : [];
+        const mapped = [];
+        for (const g of groups) {
+          if (!g || !g.id || !Array.isArray(g.items)) continue;
+          const items = [];
+          for (const it of g.items) {
+            const e = typeof it === 'string' ? it : (it && it.e);
+            if (!e) continue;
+            items.push(e);
+            if (it && it.k) EMOJI_ALIASES[e] = String(it.k);
+          }
+          if (items.length) mapped.push({ id: String(g.id), name: String(g.name || g.id), items });
+        }
+        if (mapped.length) emojiExtraGroups.value = mapped;
+      } catch(_){}
+    }
+    function touchRecentMeta(list, { bump = false } = {}) {
+      const meta = { ...(emojiRecentMeta.value || {}) };
+      const now = Date.now();
+      for (const em of list || []) {
+        const cur = meta[em] || { n: 0, t: 0 };
+        meta[em] = {
+          n: bump ? Math.max(1, (cur.n || 0) + 1) : Math.max(1, cur.n || 1),
+          t: bump ? now : (cur.t || now),
+        };
+      }
+      emojiRecentMeta.value = meta;
+    }
+    function applyEmojiPrefs(s, { merge = false, fromServer = false } = {}) {
+      if (!s || typeof s !== 'object') return;
+      if (Array.isArray(s.emoji_recent)) {
+        emojiRecent.value = merge
+          ? mergeEmojiLists(emojiRecent.value, s.emoji_recent, EMOJI_RECENT_MAX)
+          : uniqEmojiList(s.emoji_recent, EMOJI_RECENT_MAX);
+        touchRecentMeta(emojiRecent.value);
+      }
+      if (Array.isArray(s.emoji_fav)) {
+        emojiFav.value = merge
+          ? mergeEmojiLists(emojiFav.value, s.emoji_fav, 48)
+          : uniqEmojiList(s.emoji_fav, 48);
+      }
+      if (s.emoji_recent_meta && typeof s.emoji_recent_meta === 'object') {
+        emojiRecentMeta.value = { ...emojiRecentMeta.value, ...s.emoji_recent_meta };
+      }
+      if (s.emoji_skin != null && s.emoji_skin !== '') {
+        const skin = Number(s.emoji_skin);
+        if (Number.isFinite(skin) && skin >= 0 && skin <= 5) emojiSkin.value = skin;
+      }
+      emojiRecent.value = rankedRecentList();
+      mirrorEmojiIntoSettings();
+      persistEmojiLocal();
+      if (fromServer && !merge) emojiPrefsDirty.value = false;
+    }
+    async function setEmojiSkin(skin) {
+      const n = Math.max(0, Math.min(5, Number(skin) || 0));
+      emojiSkin.value = n;
+      markEmojiDirty();
+      persistEmojiLocal();
+      mirrorEmojiIntoSettings();
+      if (me.value && me.value.user_id != null) {
+        await postEmojiAction('skin', null, { skin: n });
+      }
+    }
+    function markEmojiDirty() {
+      emojiPrefsDirty.value = true;
+      if (_emojiDirtyTimer) clearTimeout(_emojiDirtyTimer);
+      _emojiDirtyTimer = setTimeout(() => { emojiPrefsDirty.value = false; }, 4000);
+    }
+    function persistEmojiLocal() {
+      try {
+        const payload = JSON.stringify({
+          emoji_recent: emojiRecent.value,
+          emoji_fav: emojiFav.value,
+          emoji_recent_meta: emojiRecentMeta.value,
+          emoji_skin: Number(emojiSkin.value) || 0,
+          ts: Date.now(),
+        });
+        localStorage.setItem(emojiStorageKey(), payload);
+      } catch(_){}
+    }
+    function loadEmojiLocal() {
+      try {
+        let raw = localStorage.getItem(emojiStorageKey());
+        if (!raw) {
+          raw = localStorage.getItem(EMOJI_LS_LEGACY);
+          if (raw && me.value && me.value.user_id != null) {
+            try { localStorage.setItem(emojiStorageKey(), raw); } catch(_){}
+          }
+        }
+        if (!raw) return;
+        const j = JSON.parse(raw);
+        if (j.emoji_recent_meta && typeof j.emoji_recent_meta === 'object') {
+          emojiRecentMeta.value = j.emoji_recent_meta;
+        }
+        if (j.emoji_skin != null) {
+          const skin = Number(j.emoji_skin);
+          if (Number.isFinite(skin) && skin >= 0 && skin <= 5) emojiSkin.value = skin;
+        }
+        if (Array.isArray(j.emoji_recent)) {
+          emojiRecent.value = uniqEmojiList(j.emoji_recent, EMOJI_RECENT_MAX);
+          touchRecentMeta(emojiRecent.value);
+          emojiRecent.value = rankedRecentList();
+        }
+        if (Array.isArray(j.emoji_fav)) emojiFav.value = uniqEmojiList(j.emoji_fav, 48);
+      } catch(_){}
+    }
+    async function syncEmojiPrefsFromServer({ force = false } = {}) {
+      if (!me.value || me.value.user_id == null) return;
+      if (emojiPrefsDirty.value && !force) return;
+      try {
+        const j = await fetch('/api/community/me/settings', { credentials:'include' }).then(x=>x.json());
+        if (j && j.ok && j.settings) {
+          applyEmojiPrefs(j.settings, {
+            merge: emojiPrefsDirty.value,
+            fromServer: true,
+          });
+        }
+      } catch(_){}
+    }
+    async function postEmojiAction(action, emoji, extra) {
+      if (!me.value || me.value.user_id == null) return null;
+      try {
+        const payload = Object.assign({ action, emoji }, extra || {});
+        const j = await fetch('/api/community/me/emoji', {
+          method:'POST', credentials:'include',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(payload),
+        }).then(x=>x.json());
+        if (j && j.ok) {
+          applyEmojiPrefs({
+            emoji_recent: j.emoji_recent || (j.settings && j.settings.emoji_recent),
+            emoji_fav: j.emoji_fav || (j.settings && j.settings.emoji_fav),
+            emoji_skin: j.emoji_skin != null ? j.emoji_skin : (j.settings && j.settings.emoji_skin),
+          }, { fromServer: true });
+          return j;
+        }
+      } catch(_){}
+      return null;
+    }
+    function rememberEmojiUse(em) {
+      if (!em) return;
+      touchRecentMeta([em], { bump: true });
+      const rest = emojiRecent.value.filter((x) => x !== em);
+      emojiRecent.value = uniqEmojiList(
+        [em].concat(rest.sort((a, b) => emojiScore(b) - emojiScore(a))),
+        EMOJI_RECENT_MAX,
+      );
+      markEmojiDirty();
+      persistEmojiLocal();
+      mirrorEmojiIntoSettings();
+      if (_emojiSyncTimer) clearTimeout(_emojiSyncTimer);
+      _emojiSyncTimer = setTimeout(() => { postEmojiAction('use', em); }, 280);
+    }
+    function isEmojiFav(em) { return emojiFav.value.indexOf(em) >= 0; }
+    async function toggleEmojiFav(em) {
+      if (!em) return;
+      const on = isEmojiFav(em);
+      if (on) emojiFav.value = emojiFav.value.filter(x => x !== em);
+      else emojiFav.value = uniqEmojiList([em].concat(emojiFav.value), 48);
+      markEmojiDirty();
+      persistEmojiLocal();
+      mirrorEmojiIntoSettings();
+      await postEmojiAction(on ? 'unfav' : 'fav', em);
+    }
+    async function clearEmojiRecent() {
+      emojiRecent.value = [];
+      emojiRecentMeta.value = {};
+      markEmojiDirty();
+      persistEmojiLocal();
+      mirrorEmojiIntoSettings();
+      if (me.value && me.value.user_id != null) {
+        try {
+          const patch = { ...(meSettings.value || {}), emoji_recent: [] };
+          const j = await fetch('/api/community/me/settings', {
+            method:'POST', credentials:'include',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(patch),
+          }).then(x=>x.json());
+          if (j && j.ok && j.settings) {
+            applyEmojiPrefs(j.settings, { fromServer: true });
+            meSettings.value = j.settings;
+          }
+        } catch(_){}
+      }
+      ElementPlus.ElMessage.success('已清除常用表情');
+    }
+    function findComposeTextarea(forWhat, btnEl) {
+      if (forWhat === 'dm') return document.querySelector('.dm-compose textarea');
+      if (forWhat === 'post') return document.querySelector('.create-form .desc-ta');
+      if (btnEl && btnEl.closest) {
+        const row = btnEl.closest('.reply-compose-row, .reply-inline, .reply-compose');
+        if (row) {
+          const ta = row.querySelector('textarea.reply-ta, textarea');
+          if (ta) return ta;
+        }
+      }
+      return document.querySelector('.reply-inline .reply-ta, .reply-compose .reply-ta');
+    }
+    function placeEmojiPanel(ev) {
+      const btn = ev && (ev.currentTarget || ev.target);
+      if (!btn || !btn.getBoundingClientRect) {
+        emojiPanelStyle.value = { position:'fixed', right:'16px', bottom:'88px' };
+        return;
+      }
+      const r = btn.getBoundingClientRect();
+      const panelW = Math.min(320, window.innerWidth * 0.78);
+      let left = r.right - panelW;
+      left = Math.max(8, Math.min(left, window.innerWidth - panelW - 8));
+      emojiPanelStyle.value = {
+        position: 'fixed',
+        left: left + 'px',
+        bottom: Math.max(12, window.innerHeight - r.top + 8) + 'px',
+        top: 'auto',
+        right: 'auto',
+      };
+    }
+    function pickDefaultEmojiTab() {
+      if (emojiRecent.value.length) emojiGroupId.value = 'recent';
+      else if (emojiFav.value.length) emojiGroupId.value = 'fav';
+      else emojiGroupId.value = 'face';
+    }
+    function toggleEmoji(forWhat, ev) {
+      if (emojiOpen.value && emojiFor.value === forWhat) {
+        closeEmoji(true);
+        return;
+      }
+      emojiFor.value = forWhat || 'reply';
+      const btn = ev && ev.currentTarget;
+      emojiTargetEl.value = findComposeTextarea(emojiFor.value, btn);
+      pickDefaultEmojiTab();
+      placeEmojiPanel(ev);
+      emojiSearch.value = '';
+      emojiFocusIdx.value = -1;
+      emojiOpen.value = true;
+      syncEmojiPrefsFromServer({ force: false });
+      nextTick(() => {
+        try {
+          const inp = document.querySelector('.emoji-panel .emoji-search');
+          if (inp) inp.focus();
+        } catch(_){}
+      });
+    }
+    function closeEmoji(restoreFocus) {
+      emojiOpen.value = false;
+      emojiSearch.value = '';
+      emojiFocusIdx.value = -1;
+      if (restoreFocus && emojiTargetEl.value) {
+        const el = emojiTargetEl.value;
+        nextTick(() => { try { el.focus(); } catch(_){} });
+      }
+    }
+    function onEmojiPressStart(em, ev) {
+      _emojiPressFired = false;
+      if (_emojiPressTimer) clearTimeout(_emojiPressTimer);
+      if (ev && ev.pointerType === 'mouse' && ev.button !== 0) return;
+      _emojiPressTimer = setTimeout(() => {
+        _emojiPressFired = true;
+        toggleEmojiFav(em);
+      }, 520);
+    }
+    function onEmojiPressEnd() {
+      if (_emojiPressTimer) { clearTimeout(_emojiPressTimer); _emojiPressTimer = null; }
+    }
+    function insertEmoji(em) {
+      if (!em) return;
+      if (_emojiPressFired) { _emojiPressFired = false; return; }
+      const token = toneEmoji(em);
+      const kind = emojiFor.value;
+      let sel = emojiTargetEl.value;
+      if (!sel || !sel.isConnected) {
+        sel = findComposeTextarea(kind, null);
+        emojiTargetEl.value = sel;
+      }
+      const applyToModel = (next) => {
+        if (kind === 'dm') dmDraft.value = next;
+        else if (kind === 'post') {
+          form.value.content = next;
+          scheduleModCheck();
+        } else replyContent.value = next;
+      };
+      if (sel && typeof sel.selectionStart === 'number') {
+        const start = sel.selectionStart;
+        const end = sel.selectionEnd;
+        const val = String(sel.value || '');
+        const next = val.slice(0, start) + token + val.slice(end);
+        applyToModel(next);
+        nextTick(() => {
+          try {
+            sel.focus();
+            const pos = start + token.length;
+            sel.setSelectionRange(pos, pos);
+          } catch(_){}
+          if (kind === 'dm') autosizeDmTa({ target: sel });
+          else if (kind === 'reply') autosizeReplyTa({ target: sel });
+        });
+      } else {
+        if (kind === 'dm') applyToModel((dmDraft.value || '') + token);
+        else if (kind === 'post') applyToModel((form.value.content || '') + token);
+        else applyToModel((replyContent.value || '') + token);
+        nextTick(() => {
+          if (kind === 'dm') autosizeDmTa();
+          else if (kind === 'reply') autosizeReplyTa();
+        });
+      }
+      rememberEmojiUse(token);
+    }
+    function onDocClickEmoji() { if (emojiOpen.value) closeEmoji(false); }
+    function moveEmojiFocus(delta) {
+      const n = emojiItems.value.length;
+      if (!n) { emojiFocusIdx.value = -1; return; }
+      let idx = Number(emojiFocusIdx.value);
+      if (!Number.isFinite(idx) || idx < 0) idx = delta > 0 ? 0 : n - 1;
+      else idx = (idx + delta + n) % n;
+      emojiFocusIdx.value = idx;
+      nextTick(() => {
+        try {
+          const cells = document.querySelectorAll('.emoji-panel .emoji-cell');
+          if (cells[idx]) cells[idx].focus();
+        } catch(_){}
+      });
+    }
+    function onEmojiSearchKey(ev) {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        closeEmoji(true);
+        return;
+      }
+      if (ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        moveEmojiFocus(1);
+        return;
+      }
+      if (ev.key === 'Enter' && emojiFocusIdx.value >= 0) {
+        const em = emojiItems.value[emojiFocusIdx.value];
+        if (em) { ev.preventDefault(); insertEmoji(em); }
+      }
+    }
+    function onEmojiKeydown(ev) {
+      if (!emojiOpen.value) return;
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        closeEmoji(true);
+        return;
+      }
+      const tag = (ev.target && ev.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowDown') {
+        ev.preventDefault();
+        moveEmojiFocus(ev.key === 'ArrowDown' ? 8 : 1);
+      } else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        moveEmojiFocus(ev.key === 'ArrowUp' ? -8 : -1);
+      } else if (ev.key === 'Enter') {
+        const em = emojiItems.value[emojiFocusIdx.value];
+        if (em) { ev.preventDefault(); insertEmoji(em); }
+      }
+    }
+    const followSub = ref('following');
+    const myFollows = ref([]);
+    const myFollowers = ref([]);
+    const meSettings = ref(null);
+    const lightboxUrl = ref('');
+    const replyFiles = ref([]);
+    const replyFilePreviews = ref([]);
+    const replyAttach = ref(null);
+    const REPLY_IMG_EXT = new Set(['jpg','jpeg','png','gif','webp']);
+    const REPLY_FILE_EXT = new Set(['jpg','jpeg','png','gif','webp','pdf','txt','md','markdown','zip','docx']);
+    const page = ref(1);
+    const pageSize = ref(20);
+    const total = ref(0);
+    let _loadSeq = 0;
+    let _badgeTimer = null;
+    const me = ref(null);
+    const form = ref({ title:'', content:'', category:'机器学习', post_type:'question', project_link:'', attachment:null });
+    const detail = ref(null);
+    const replyContent = ref('');
+    const replyBusy = ref(false);
+    const replyTarget = ref(null);
+    const replyLikeBusy = ref(null);
+    const replyDelBusy = ref(null);
+    const canDelete = computed(() => {
+      if (!detail.value || !me.value || me.value.user_id == null) return false;
+      return Number(detail.value.user_id) === Number(me.value.user_id);
+    });
+    const canFollowAuthor = computed(() => {
+      if (!detail.value || !me.value || me.value.user_id == null) return false;
+      if (detail.value.user_id == null) return false;
+      return Number(detail.value.user_id) !== Number(me.value.user_id);
+    });
+    const canReport = computed(() => {
+      if (!detail.value || !me.value || me.value.user_id == null) return false;
+      if (detail.value.user_id == null) return true;
+      return Number(detail.value.user_id) !== Number(me.value.user_id);
+    });
+    const replyTotal = computed(() => {
+      const list = (detail.value && detail.value.replies) || [];
+      let n = list.length;
+      for (const r of list) n += (r.children || []).length;
+      return n;
+    });
+    const canDeleteReply = (r) => {
+      if (!r || !me.value || me.value.user_id == null) return false;
+      if (r.user_id == null) return false;
+      return Number(r.user_id) === Number(me.value.user_id);
+    };
+    const fmt = (ts) => ts ? new Date(ts*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+    const prettySize = (n) => n > 1048576 ? (n/1048576).toFixed(1)+' MB' : (n/1024).toFixed(0)+' KB';
+    const renderMd = (s) => {
+      const raw = window.marked ? marked.parse(s || '') : String(s || '').replace(/</g, '&lt;');
+      return window.DOMPurify ? DOMPurify.sanitize(raw) : raw;
+    };
+    const safeOpenLink = (url) => {
+      const u = String(url || '').trim();
+      if (!u) return;
+      // 站内路径同页打开
+      if (u.startsWith('/') && !u.startsWith('//')) {
+        location.assign(u);
+        return;
+      }
+      if (!/^https?:\/\//i.test(u)) {
+        ElementPlus.ElMessage.warning('仅支持 http/https 链接');
+        return;
+      }
+      try {
+        const abs = new URL(u, location.href);
+        if (abs.origin === location.origin) {
+          location.assign(abs.pathname + abs.search + abs.hash);
+          return;
+        }
+      } catch (_) {}
+      // 站外链接仍新标签，避免跳出本站
+      window.open(u, '_blank', 'noopener,noreferrer');
+    };
+    const excerpt = (p) => {
+      if (!p) return '';
+      const raw = String(p.summary || p.body || p.content || '')
+        .replace(/```[\s\S]*?```/g, ' ')
+        .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+        .replace(/\[[^\]]*\]\([^)]*\)/g, ' ')
+        .replace(/[#>*_`~\-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (!raw) return '';
+      return raw.length > 110 ? raw.slice(0, 110) + '…' : raw;
+    };
+    async function loadMe() {
+      try {
+        const r = await fetch('/api/auth/me', { credentials:'include' });
+        const j = await r.json();
+        const uid = j.user_id != null ? j.user_id : (j.user && j.user.user_id);
+        me.value = {
+          user_id: uid,
+          username: j.username || (j.user && j.user.username) || '',
+          email: j.email || (j.user && j.user.email) || '',
+          is_admin: !!(j.is_admin || (j.user && j.user.is_admin)),
+        };
+        if (uid != null) {
+          loadBadge();
+          loadNotifications();
+        }
+      } catch(_){}
+    }
+    async function loadBadge() {
+      if (!me.value || me.value.user_id == null) return;
+      try {
+        const j = await fetch('/api/community/me/badge', { credentials:'include' }).then(x=>x.json());
+        if (!j.ok && !j.success) return;
+        notifUnread.value = Number(j.notif_unread || 0) || 0;
+        dmUnread.value = Number(j.dm_unread || 0) || 0;
+      } catch(_){}
+    }
+    async function loadNotifications() {
+      if (!me.value || me.value.user_id == null) return;
+      try {
+        const j = await fetch('/api/community/notifications?limit=50', { credentials:'include' }).then(x=>x.json());
+        if (!j.ok && !j.success) return;
+        notifItems.value = Array.isArray(j.items) ? j.items : [];
+        notifUnread.value = Number(j.unread || 0) || 0;
+      } catch(_){}
+    }
+    function openMeHub(tab) {
+      meOpen.value = true;
+      switchMeTab(tab || 'notif');
+    }
+    function closeMeHub() {
+      meOpen.value = false;
+      dmActive.value = null;
+    }
+    function switchMeTab(tab) {
+      meTab.value = tab;
+      if (tab === 'notif') loadNotifications();
+      if (tab === 'dm') { dmActive.value = null; loadDmThreads(); }
+      if (tab === 'follow') loadFollowLists();
+      if (tab === 'settings') loadMeSettings();
+    }
+    async function markAllNotifRead() {
+      try {
+        const j = await fetch('/api/community/notifications/read', {
+          method:'POST', credentials:'include',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ all: true }),
+        }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'操作失败');
+        notifUnread.value = Number(j.unread || 0) || 0;
+        notifItems.value = notifItems.value.map(n => ({ ...n, is_read: true }));
+        loadBadge();
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'操作失败'); }
+    }
+    async function openNotif(n) {
+      if (!n) return;
+      if (!n.is_read) {
+        try {
+          await fetch('/api/community/notifications/read', {
+            method:'POST', credentials:'include',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ ids: [n.id] }),
+          });
+          n.is_read = true;
+          notifUnread.value = Math.max(0, (notifUnread.value || 0) - 1);
+        } catch(_){}
+      }
+      if (n.kind === 'dm' && n.actor_id) {
+        closeMeHub();
+        startDmWith(n.actor_id);
+        return;
+      }
+      closeMeHub();
+      if (n.post_id) openDetail(n.post_id);
+    }
+    async function loadDmThreads() {
+      try {
+        const j = await fetch('/api/community/dm/threads', { credentials:'include' }).then(x=>x.json());
+        if (!j.ok) return;
+        dmThreads.value = Array.isArray(j.threads) ? j.threads : [];
+      } catch(_){}
+    }
+    async function openDmThread(t) {
+      dmActive.value = t;
+      dmMessages.value = [];
+      try {
+        const j = await fetch('/api/community/dm/threads/'+t.id+'/messages?limit=100', { credentials:'include' }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'加载失败');
+        dmMessages.value = Array.isArray(j.messages) ? j.messages : [];
+        dmActive.value = { ...t, peer_name: j.peer_name || t.peer_name, peer_id: j.peer_id || t.peer_id };
+        loadBadge();
+        await nextTick();
+        if (dmMsgsEl.value) dmMsgsEl.value.scrollTop = dmMsgsEl.value.scrollHeight;
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'加载失败'); }
+    }
+    async function sendDm() {
+      closeEmoji();
+      if (!dmActive.value || !dmDraft.value.trim()) return;
+      dmBusy.value = true;
+      try {
+        const j = await fetch('/api/community/dm/threads/'+dmActive.value.id+'/messages', {
+          method:'POST', credentials:'include',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ body: dmDraft.value.trim() }),
+        }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'发送失败');
+        dmMessages.value.push(j.message);
+        dmDraft.value = '';
+        await nextTick();
+        if (dmMsgsEl.value) dmMsgsEl.value.scrollTop = dmMsgsEl.value.scrollHeight;
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'发送失败'); }
+      finally { dmBusy.value = false; }
+    }
+    async function startDmWith(uid) {
+      if (!me.value || me.value.user_id == null) return ElementPlus.ElMessage.warning('请先登录');
+      if (uid == null) return;
+      dmBusy.value = true;
+      try {
+        const j = await fetch('/api/community/dm/with/'+uid, {
+          method:'POST', credentials:'include',
+        }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'无法发起私信');
+        meOpen.value = true;
+        meTab.value = 'dm';
+        await openDmThread(j.thread);
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'无法发起私信'); }
+      finally { dmBusy.value = false; }
+    }
+    async function loadFollowLists() {
+      try {
+        const [a, b] = await Promise.all([
+          fetch('/api/community/follows/me', { credentials:'include' }).then(x=>x.json()),
+          fetch('/api/community/followers/me', { credentials:'include' }).then(x=>x.json()),
+        ]);
+        myFollows.value = Array.isArray(a.follows) ? a.follows : [];
+        myFollowers.value = Array.isArray(b.followers) ? b.followers : [];
+      } catch(_){}
+    }
+    async function followFromMe(u) {
+      try {
+        const j = await fetch('/api/community/follow/'+u.user_id, { method:'POST', credentials:'include' }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'关注失败');
+        u.following = true;
+        loadFollowLists();
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'关注失败'); }
+    }
+    async function unfollowFromMe(u) {
+      try {
+        const j = await fetch('/api/community/follow/'+u.user_id, { method:'DELETE', credentials:'include' }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'取消失败');
+        loadFollowLists();
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'取消失败'); }
+    }
+    async function loadMeSettings() {
+      try {
+        const j = await fetch('/api/community/me/settings', { credentials:'include' }).then(x=>x.json());
+        if (!j.ok) return;
+        meSettings.value = j.settings || null;
+        if (j.settings) applyEmojiPrefs(j.settings);
+      } catch(_){}
+    }
+    async function saveMeSettings() {
+      if (!meSettings.value) return;
+      try {
+        const payload = {
+          ...meSettings.value,
+          emoji_recent: emojiRecent.value.slice(),
+          emoji_fav: emojiFav.value.slice(),
+        };
+        const j = await fetch('/api/community/me/settings', {
+          method:'POST', credentials:'include',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(payload),
+        }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'保存失败');
+        meSettings.value = j.settings;
+        if (j.settings) applyEmojiPrefs(j.settings);
+        ElementPlus.ElMessage.success('已保存');
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'保存失败'); }
+    }
+    function autosizeReplyTa(ev) {
+      const el = ev && ev.target ? ev.target : document.querySelector('.reply-compose .reply-ta, .reply-inline .reply-ta');
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.min(220, Math.max(44, el.scrollHeight)) + 'px';
+    }
+    function autosizeDmTa(ev) {
+      const el = ev && ev.target ? ev.target : document.querySelector('.dm-compose textarea');
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = Math.min(160, Math.max(40, el.scrollHeight)) + 'px';
+    }
+    function fileExt(name) {
+      const m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+      return m ? m[1] : '';
+    }
+    function clearReplyFiles() {
+      replyFilePreviews.value.forEach(u => { try { URL.revokeObjectURL(u); } catch(_){} });
+      replyFiles.value = [];
+      replyFilePreviews.value = [];
+    }
+    function clearReplyAttach() { replyAttach.value = null; }
+    function onReplyFiles(ev) {
+      const picked = Array.from((ev.target && ev.target.files) || []);
+      if (!picked.length) return;
+      const imgs = [];
+      let fileOne = replyAttach.value;
+      for (const f of picked) {
+        const ext = fileExt(f.name);
+        if (!REPLY_FILE_EXT.has(ext)) {
+          ElementPlus.ElMessage.warning('不支持的附件类型：' + (f.name || ext));
+          continue;
+        }
+        if (REPLY_IMG_EXT.has(ext)) imgs.push(f);
+        else if (!fileOne) fileOne = f;
+        else ElementPlus.ElMessage.warning('非图片附件最多 1 个');
+      }
+      if (imgs.length) {
+        const merged = replyFiles.value.concat(imgs);
+        if (merged.length > 3) ElementPlus.ElMessage.warning('最多 3 张图片');
+        const next = merged.slice(0, 3);
+        clearReplyFiles();
+        replyFiles.value = next;
+        replyFilePreviews.value = next.map(f => URL.createObjectURL(f));
+      }
+      replyAttach.value = fileOne || null;
+      if (ev.target) ev.target.value = '';
+    }
+    function removeReplyFile(i) {
+      const urls = replyFilePreviews.value.slice();
+      try { URL.revokeObjectURL(urls[i]); } catch(_){}
+      replyFiles.value = replyFiles.value.filter((_, idx) => idx !== i);
+      replyFilePreviews.value = urls.filter((_, idx) => idx !== i);
+    }
+    async function reportPost() {
+      if (!detail.value) return;
+      if (!me.value || me.value.user_id == null) return ElementPlus.ElMessage.warning('请先登录后再举报');
+      let reason = '';
+      try {
+        const r = await ElementPlus.ElMessageBox.prompt('请简要说明举报原因（可选）', '举报帖子', {
+          confirmButtonText: '提交举报',
+          cancelButtonText: '取消',
+          inputPlaceholder: '如：广告、侵权、辱骂…',
+        });
+        reason = (r && r.value) || '';
+      } catch(_) { return; }
+      reportBusy.value = true;
+      try {
+        const j = await fetch('/api/community/posts/'+detail.value.id+'/report', {
+          method:'POST', credentials:'include',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ reason }),
+        }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'举报失败');
+        if (j.hidden) {
+          ElementPlus.ElMessage.success('已举报，该帖因多次举报已隐藏');
+          view.value = 'list'; loadPosts(page.value);
+        } else {
+          ElementPlus.ElMessage.success(j.added === false ? '你已举报过该帖' : '感谢反馈，我们会尽快处理');
+        }
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'举报失败'); }
+      finally { reportBusy.value = false; }
+    }
+    async function markNotInterested() {
+      if (!detail.value) return;
+      if (!me.value || me.value.user_id == null) return ElementPlus.ElMessage.warning('请先登录');
+      niBusy.value = true;
+      try {
+        const j = await fetch('/api/community/posts/'+detail.value.id+'/not-interested', {
+          method:'POST', credentials:'include',
+        }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'操作失败');
+        ElementPlus.ElMessage.success('已减少此类推荐');
+        view.value = 'list'; loadPosts(page.value);
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'操作失败'); }
+      finally { niBusy.value = false; }
+    }
+    async function loadPosts(p) {
+      if (typeof p === 'number' && !Number.isNaN(p)) page.value = Math.max(1, p);
+      const seq = ++_loadSeq;
+      loading.value = true;
+      emptyReason.value = '';
+      suggestAuthors.value = [];
+      try {
+        let type = activeType.value || 'all';
+        if (type === '全部' || type === true) type = 'all';
+        if (type === '问题') type = 'question';
+        if (type === '项目') type = 'project';
+        const q = new URLSearchParams({
+          tab: feedTab.value || 'recommend',
+          category: activeCategory.value || '全部',
+          post_type: type,
+          page: String(page.value || 1),
+          page_size: String(pageSize.value || 20),
+        });
+        let url = '/api/community/feed?' + q;
+        if (authorFilter.value && authorFilter.value.user_id != null) {
+          q.set('author_id', String(authorFilter.value.user_id));
+          if ((keyword.value || '').trim()) q.set('keyword', (keyword.value || '').trim());
+          url = '/api/community/posts?' + q;
+        } else if (feedTab.value === 'recommend' && (keyword.value || '').trim()) {
+          q.set('keyword', (keyword.value || '').trim());
+          url = '/api/community/posts?' + q;
+        }
+        const r = await fetch(url, { credentials:'include' });
+        const j = await r.json();
+        if (seq !== _loadSeq) return;
+        if (!j.ok && !j.success) throw new Error(j.error || '加载失败');
+        const list = Array.isArray(j.posts) ? j.posts : (Array.isArray(j.items) ? j.items : []);
+        posts.value = list.slice();
+        total.value = Number(j.total != null ? j.total : list.length) || 0;
+        if (j.page != null && Number(j.page) > 0) page.value = Number(j.page);
+        // 虚高 total / 越界页：自动回到有效末页，避免「暂无帖子」+ 分页并存
+        const maxPage = Math.max(1, Math.ceil((total.value || 0) / (pageSize.value || 20)) || 1);
+        if (!list.length && total.value > 0 && page.value > maxPage) {
+          return loadPosts(maxPage);
+        }
+        feedAlgo.value = j.algo || '';
+        emptyReason.value = j.empty_reason || '';
+        suggestAuthors.value = Array.isArray(j.suggest_authors) ? j.suggest_authors : [];
+      } catch(e) {
+        if (seq !== _loadSeq) return;
+        ElementPlus.ElMessage.error((e && e.message) || '加载失败');
+      } finally {
+        if (seq === _loadSeq) loading.value = false;
+      }
+    }
+    function openAuthorFeed(u) {
+      if (!u || u.user_id == null) return;
+      authorFilter.value = {
+        user_id: Number(u.user_id),
+        author: u.author || ('用户' + u.user_id),
+      };
+      feedTab.value = 'recommend';
+      closeMeHub();
+      view.value = 'list';
+      loadPosts(1);
+    }
+    function clearAuthorFilter() {
+      authorFilter.value = null;
+      loadPosts(1);
+    }
+    async function followAuthor(uid) {
+      if (!me.value || me.value.user_id == null) {
+        return ElementPlus.ElMessage.warning('请先登录后再关注');
+      }
+      try {
+        const j = await fetch('/api/community/follow/'+uid, { method:'POST', credentials:'include' }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'关注失败');
+        ElementPlus.ElMessage.success('已关注');
+        suggestAuthors.value = suggestAuthors.value.filter(a => Number(a.user_id) !== Number(uid));
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'关注失败'); }
+    }
+    async function toggleFollow() {
+      if (!detail.value || !canFollowAuthor.value) return;
+      if (!me.value || me.value.user_id == null) return ElementPlus.ElMessage.warning('请先登录');
+      followBusy.value = true;
+      try {
+        const uid = detail.value.user_id;
+        const liked = !!detail.value.following_author;
+        const j = await fetch('/api/community/follow/'+uid, {
+          method: liked ? 'DELETE' : 'POST', credentials:'include'
+        }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'操作失败');
+        detail.value.following_author = !liked;
+        ElementPlus.ElMessage.success(liked ? '已取消关注' : '已关注作者');
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'操作失败'); }
+      finally { followBusy.value = false; }
+    }
+    async function toggleLike() {
+      if (!detail.value) return;
+      if (!me.value || me.value.user_id == null) return ElementPlus.ElMessage.warning('请先登录后再点赞');
+      likeBusy.value = true;
+      try {
+        const liked = !!detail.value.liked_by_me;
+        const j = await fetch('/api/community/posts/'+detail.value.id+'/like', {
+          method: liked ? 'DELETE' : 'POST', credentials:'include'
+        }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'操作失败');
+        detail.value.liked_by_me = !!j.liked;
+        detail.value.like_count = j.like_count != null ? j.like_count : detail.value.like_count;
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'操作失败'); }
+      finally { likeBusy.value = false; }
+    }
+    function openCreate(type) {
+      form.value = { title:'', content:'', category:'机器学习', post_type:type, project_link:'', attachment:null };
+      descPreview.value = false;
+      extractHint.value = '';
+      modHint.value = '';
+      view.value = 'create';
+    }
+    function clearAttach() { form.value.attachment = null; extractHint.value = ''; }
+    // —— 发帖内容审核预检（边写边提示，避免写完才发现被拦）——
+    function scheduleModCheck() {
+      if (_modTimer) clearTimeout(_modTimer);
+      _modTimer = setTimeout(runModCheck, 600);
+    }
+    async function runModCheck() {
+      const title = (form.value.title || '').trim();
+      const body = (form.value.content || '').trim();
+      if (!title && !body) { modHint.value = ''; return; }
+      modBusy.value = true;
+      try {
+        const j = await fetch('/api/community/moderation-check', {
+          method: 'POST', credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, body }),
+        }).then(x => x.json());
+        modHint.value = (j && j.allowed === false) ? (j.message || '内容包含敏感信息，请修改后再发布') : '';
+      } catch (_) { modHint.value = ''; }
+      finally { modBusy.value = false; }
+    }
+    function onAttach(e) {
+      const f = e.target.files && e.target.files[0];
+      form.value.attachment = f || null;
+      extractHint.value = '';
+      if (f && (/\.zip$/i.test(f.name) || /\.(md|markdown|txt)$/i.test(f.name))) extractReadme(true);
+    }
+    // —— 本地提取：零上传，毫秒级 ——
+    const _ZIP_SKIP_DIRS = ['__macosx','node_modules','.git','.svn','.hg','.venv','venv','env','dist','build','target','.idea','.vscode','__pycache__','.next','coverage','.pytest_cache','.mypy_cache','vendor'];
+    const _README_PRI = { 'readme.md':0,'readme.markdown':1,'readme.txt':2,'readme':3,'readme.cn.md':4,'readme.zh-cn.md':4 };
+    function _readmePriority(name) {
+      const k = name.toLowerCase();
+      if (k in _README_PRI) return _README_PRI[k];
+      if (/\.md$/.test(k) && k.includes('readme')) return 5;
+      if (/\.markdown$/.test(k) && k.includes('readme')) return 6;
+      if (k.includes('readme')) return 7;
+      return 99;
+    }
+    function _entryScore(path) {
+      const parts = path.split('/');
+      return [Math.max(0, parts.length - 1), _readmePriority(parts[parts.length-1] || ''), path.length];
+    }
+    function _zipNameDecode(rawBytes, utf8Flag) {
+      if (utf8Flag) { try { return new TextDecoder('utf-8').decode(rawBytes); } catch(_) {} }
+      for (const enc of ['utf-8', 'gbk']) {
+        try { const s = new TextDecoder(enc).decode(rawBytes); if (s) return s; } catch(_) {}
+      }
+      return '';
+    }
+    async function _inflateEntry(u8, method) {
+      if (method === 0) return u8;
+      if (method !== 8 || typeof DecompressionStream === 'undefined') throw new Error('unsupported');
+      const ds = new DecompressionStream('deflate-raw');
+      const stream = new Blob([u8]).stream().pipeThrough(ds);
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    async function zipFindReadmeLocal(file) {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const dv = new DataView(buf.buffer);
+      // 找 EOCD
+      let eocd = -1;
+      for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) {
+        if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error('非有效 ZIP');
+      const total = dv.getUint16(eocd + 10, true);
+      let off = dv.getUint32(eocd + 16, true);
+      if (total === 0xffff || off === 0xffffffff) throw new Error('ZIP64 不支持本地提取');
+      let best = null; // {score, name, method, compSize, lho}
+      for (let n = 0; n < total; n++) {
+        if (dv.getUint32(off, true) !== 0x02014b50) break;
+        const flags = dv.getUint16(off + 8, true);
+        const method = dv.getUint16(off + 10, true);
+        const compSize = dv.getUint32(off + 20, true);
+        const fnLen = dv.getUint16(off + 28, true);
+        const exLen = dv.getUint16(off + 30, true);
+        const cmLen = dv.getUint16(off + 32, true);
+        const lho = dv.getUint32(off + 42, true);
+        const name = _zipNameDecode(buf.subarray(off + 46, off + 46 + fnLen), (flags & 0x800) !== 0);
+        off += 46 + fnLen + exLen + cmLen;
+        const norm = String(name || '').replace(/\\/g, '/').replace(/^\.\//, '');
+        if (!norm || norm.endsWith('/')) continue;
+        const lowParts = norm.split('/').map(s => s.toLowerCase());
+        if (lowParts.some(p => _ZIP_SKIP_DIRS.includes(p))) continue;
+        if (_readmePriority(lowParts[lowParts.length-1]) >= 99) continue;
+        const score = _entryScore(norm);
+        if (!best || score < best.score) best = { score, name: norm, method, compSize, lho };
+      }
+      if (!best) throw new Error('压缩包中没有 README');
+      // 定位本地头数据区
+      if (dv.getUint32(best.lho, true) !== 0x04034b50) throw new Error('ZIP 结构异常');
+      const lFnLen = dv.getUint16(best.lho + 26, true);
+      const lExLen = dv.getUint16(best.lho + 28, true);
+      const dataStart = best.lho + 30 + lFnLen + lExLen;
+      const comp = buf.subarray(dataStart, dataStart + best.compSize);
+      const MAXB = 256 * 1024;
+      let raw = await _inflateEntry(comp, best.method);
+      if (raw.length > MAXB) raw = raw.subarray(0, MAXB);
+      let text = '';
+      for (const enc of ['utf-8-sig', 'utf-8', 'gbk']) {
+        try { text = new TextDecoder(enc).decode(raw); break; } catch(_) {}
+      }
+      if (!(text || '').trim()) throw new Error('README 内容为空');
+      return { content: text.trim(), readme_path: best.name };
+    }
+    async function localExtract(file) {
+      if (!file) return null;
+      if (/\.(md|markdown|txt)$/i.test(file.name)) {
+        const text = await file.text();
+        if (!(text || '').trim()) throw new Error('文档内容为空');
+        return { content: text.trim(), readme_path: file.name };
+      }
+      if (/\.zip$/i.test(file.name)) return zipFindReadmeLocal(file);
+      return null; // 其他类型走服务器
+    }
+    async function extractReadme(silent) {
+      if (!form.value.attachment) return;
+      const auto = silent === true;
+      extractBusy.value = true;
+      extractHint.value = '正在提取…';
+      try {
+        let j = null;
+        try { j = await localExtract(form.value.attachment); } catch (errLocal) {
+          // 本地解压不了（加密/zip64/旧浏览器）→ 回退服务器
+          j = null;
+        }
+        if (!j) {
+        const fd = new FormData();
+        fd.append('attachment', form.value.attachment);
+          j = await fetch('/api/community/extract-readme', { method:'POST', body:fd, credentials:'include' }).then(x=>x.json());
+        if (!j.ok && !j.success) throw new Error(j.error||'提取失败');
+        }
+        if (!(form.value.content||'').trim() || !auto) form.value.content = j.content || form.value.content;
+        extractHint.value = '已提取'+(j.readme_path?('：'+j.readme_path):'');
+        if (!auto) ElementPlus.ElMessage.success('已填入 README');
+      } catch(e) {
+        extractHint.value = e.message||'提取失败';
+        if (!auto) ElementPlus.ElMessage.error(e.message||'提取失败');
+      }
+      finally { extractBusy.value = false; }
+    }
+    async function submitCreate() {
+      if (!form.value.title.trim()) return ElementPlus.ElMessage.error('请输入标题');
+      if (!form.value.content.trim()) return ElementPlus.ElMessage.error('请填写正文');
+      busy.value = true;
+      try {
+        let j;
+        if (form.value.attachment) {
+          const fd = new FormData();
+          fd.append('title', form.value.title);
+          fd.append('body', form.value.content);
+          fd.append('content', form.value.content);
+          fd.append('category', form.value.category);
+          fd.append('post_type', form.value.post_type);
+          fd.append('project_link', form.value.project_link||'');
+          fd.append('attachment', form.value.attachment);
+          j = await fetch('/api/community/posts', { method:'POST', body:fd, credentials:'include' }).then(x=>x.json());
+        } else {
+          j = await fetch('/api/community/posts', { method:'POST', credentials:'include',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ title:form.value.title, body:form.value.content, content:form.value.content,
+              category:form.value.category, post_type:form.value.post_type, project_link:form.value.project_link }) }).then(x=>x.json());
+        }
+        if (!j.ok && !j.success) {
+          if (j.blocked) modHint.value = j.error || '内容包含敏感信息，请修改后再发布';
+          throw new Error(j.error||'发布失败');
+        }
+        modHint.value = '';
+        ElementPlus.ElMessage.success('发布成功');
+        view.value = 'list'; loadPosts(1);
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'发布失败'); }
+      finally { busy.value = false; }
+    }
+    async function openDetail(id) {
+      view.value = 'detail';
+      replyTarget.value = null;
+      replyContent.value = '';
+      clearReplyFiles();
+      clearReplyAttach();
+      fetch('/api/community/events', {
+        method:'POST', credentials:'include',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ event_type:'click', post_id:id, tab: feedTab.value||'recommend' }),
+      }).catch(()=>{});
+      const r = await fetch('/api/community/posts/'+id, { credentials:'include' });
+      const j = await r.json();
+      if (!j.ok) { ElementPlus.ElMessage.error(j.error||'加载失败'); return; }
+      detail.value = j.post;
+      if (me.value && me.value.user_id != null) {
+        fetch('/api/community/posts/'+id+'/view', { method:'POST', credentials:'include' }).catch(()=>{});
+      }
+    }
+    function startReplyTo(r, root) {
+      closeEmoji();
+      if (!me.value || me.value.user_id == null) {
+        return ElementPlus.ElMessage.warning('请先登录后再回复');
+      }
+      replyTarget.value = r;
+      replyContent.value = '';
+      clearReplyFiles();
+      clearReplyAttach();
+      nextTick(() => autosizeReplyTa());
+    }
+    function cancelReplyTo() {
+      closeEmoji();
+      replyTarget.value = null;
+      replyContent.value = '';
+      clearReplyFiles();
+      clearReplyAttach();
+      nextTick(() => autosizeReplyTa());
+    }
+    async function toggleReplyLike(r) {
+      if (!r) return;
+      if (!me.value || me.value.user_id == null) return ElementPlus.ElMessage.warning('请先登录后再点赞');
+      replyLikeBusy.value = r.id;
+      try {
+        const liked = !!r.liked_by_me;
+        const j = await fetch('/api/community/replies/'+r.id+'/like', {
+          method: liked ? 'DELETE' : 'POST', credentials:'include',
+        }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'操作失败');
+        r.liked_by_me = !!j.liked;
+        r.like_count = j.like_count != null ? j.like_count : r.like_count;
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'操作失败'); }
+      finally { replyLikeBusy.value = null; }
+    }
+    async function deleteReply(r) {
+      if (!r) return;
+      try { await ElementPlus.ElMessageBox.confirm('确定删除这条评论？','删除',{type:'warning'}); } catch(_){ return; }
+      replyDelBusy.value = r.id;
+      try {
+        const j = await fetch('/api/community/replies/'+r.id, { method:'DELETE', credentials:'include' }).then(x=>x.json());
+        if (!j.ok) throw new Error(j.error||'删除失败');
+        ElementPlus.ElMessage.success('已删除');
+        openDetail(detail.value.id);
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'删除失败'); }
+      finally { replyDelBusy.value = null; }
+    }
+    function downloadAttach() {
+      if (!detail.value) return;
+      window.location.href = '/api/community/posts/'+detail.value.id+'/download';
+    }
+    async function deletePost() {
+      try { await ElementPlus.ElMessageBox.confirm('确定删除该帖子？','删除',{type:'warning'}); } catch(_){ return; }
+      delBusy.value = true;
+      try {
+        const j = await fetch('/api/community/posts/'+detail.value.id, { method:'DELETE', credentials:'include' }).then(x=>x.json());
+        if (!j.ok && !j.success) throw new Error(j.error||'删除失败');
+        ElementPlus.ElMessage.success('已删除');
+        view.value = 'list'; loadPosts(1);
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'删除失败'); }
+      finally { delBusy.value = false; }
+    }
+    async function submitReply() {
+      if (!replyContent.value.trim() && !replyFiles.value.length && !replyAttach.value) {
+        return ElementPlus.ElMessage.error('请输入回复内容或添加附件');
+      }
+      if (!me.value || me.value.user_id == null) return ElementPlus.ElMessage.warning('请先登录后再回复');
+      replyBusy.value = true;
+      try {
+        let j;
+        const hasFiles = replyFiles.value.length > 0 || !!replyAttach.value;
+        if (hasFiles) {
+          const fd = new FormData();
+          fd.append('body', replyContent.value || '');
+          if (replyTarget.value && replyTarget.value.id) fd.append('parent_id', String(replyTarget.value.id));
+          replyFiles.value.forEach(f => fd.append('images', f));
+          if (replyAttach.value) fd.append('attachment', replyAttach.value);
+          j = await fetch('/api/community/posts/'+detail.value.id+'/replies', {
+            method:'POST', credentials:'include', body: fd,
+          }).then(x=>x.json());
+        } else {
+          const payload = { body: replyContent.value };
+          if (replyTarget.value && replyTarget.value.id) payload.parent_id = replyTarget.value.id;
+          j = await fetch('/api/community/posts/'+detail.value.id+'/replies', {
+          method:'POST', credentials:'include', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(payload),
+          }).then(x=>x.json());
+        }
+        if (!j.ok) throw new Error(j.error||'回复失败');
+        replyContent.value = '';
+        replyTarget.value = null;
+        clearReplyFiles();
+        clearReplyAttach();
+        openDetail(detail.value.id);
+      } catch(e) { ElementPlus.ElMessage.error(e.message||'回复失败'); }
+      finally { replyBusy.value = false; }
+    }
+    onMounted(async () => {
+      document.addEventListener('click', onDocClickEmoji);
+      document.addEventListener('keydown', onEmojiKeydown);
+      loadEmojiCatalog();
+      loadEmojiLocal();
+      await loadMe();
+      loadEmojiLocal();
+      if (me.value && me.value.user_id != null) syncEmojiPrefsFromServer({ force: true });
+      try {
+        const r = await fetch('/api/community/categories', { credentials:'include' });
+        const j = await r.json();
+        if (j.categories && j.categories.length) categories.value = j.categories;
+      } catch(_){}
+      loadPosts(1);
+      _badgeTimer = setInterval(() => { if (me.value && me.value.user_id != null) loadBadge(); }, 45000);
+    });
+    onUnmounted(() => {
+      document.removeEventListener('click', onDocClickEmoji);
+      document.removeEventListener('keydown', onEmojiKeydown);
+      if (_badgeTimer) clearInterval(_badgeTimer);
+      if (_emojiPressTimer) clearTimeout(_emojiPressTimer);
+      if (_emojiSyncTimer) clearTimeout(_emojiSyncTimer);
+      if (_emojiDirtyTimer) clearTimeout(_emojiDirtyTimer);
+    });
+    return { view, feedTab, feedAlgo, emptyReason, suggestAuthors, categories, activeCategory, activeType, keyword, authorFilter, posts, postList, loading, busy, extractBusy, extractHint, delBusy, likeBusy, followBusy, reportBusy, niBusy,
+      meOpen, meTab, notifItems, notifUnread, dmUnread, badgeTotal, dmThreads, dmActive, dmMessages, dmDraft, dmBusy, dmMsgsEl,
+      emojiOpen, emojiFor, emojiGroupId, emojiPanelStyle, emojiRecent, emojiFav, emojiSearch, emojiSkin, emojiSkinOptions, emojiFocusIdx,
+      emojiTabList, emojiItems, emojiEmptyHint, EMOJI_ALIASES, toneEmoji, setEmojiSkin, onEmojiSearchKey,
+      toggleEmoji, insertEmoji, closeEmoji, isEmojiFav, toggleEmojiFav, clearEmojiRecent, onEmojiPressStart, onEmojiPressEnd,
+      followSub, myFollows, myFollowers, meSettings, lightboxUrl, replyFiles, replyFilePreviews, replyAttach, me,
+      form, detail, replyContent, replyBusy, replyTarget, replyLikeBusy, replyDelBusy, replyTotal, page, pageSize, total, canDelete, canFollowAuthor, canReport, canDeleteReply, descPreview, fmt, prettySize, renderMd, safeOpenLink, excerpt, modHint, modBusy,
+      loadPosts, openCreate, onAttach, clearAttach, extractReadme, submitCreate, openDetail, downloadAttach, deletePost, submitReply, scheduleModCheck, runModCheck,
+      startReplyTo, cancelReplyTo, toggleReplyLike, deleteReply, onReplyFiles, removeReplyFile, clearReplyAttach, autosizeReplyTa, autosizeDmTa,
+      followAuthor, toggleFollow, toggleLike, reportPost, markNotInterested,
+      openMeHub, closeMeHub, switchMeTab, markAllNotifRead, openNotif, loadDmThreads, openDmThread, sendDm, startDmWith,
+      loadFollowLists, followFromMe, unfollowFromMe, loadMeSettings, saveMeSettings, openAuthorFeed, clearAuthorFilter, window };
+  }
+}).use(ElementPlus).mount('#app');
+</script>
+</body>
+</html>

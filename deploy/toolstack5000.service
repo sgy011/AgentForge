@@ -1,0 +1,42 @@
+# AgentForge 第二实例（:5000）—— 与 :5500 并行，互不重启对方
+# 安装：
+#   cp deploy/toolstack5000.service /etc/systemd/system/toolstack5000.service
+#   systemctl daemon-reload && systemctl enable --now toolstack5000
+#
+# 目录默认 /boot/SGY/ToolStack5000（可与 5500 共用 .venv 符号链接）
+# 小内存机：1 worker + 严格 MemoryMax，避免拖垮 :5500
+
+[Unit]
+Description=AgentForge AI Studio (uvicorn :5000)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/boot/SGY/ToolStack5000
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONIOENCODING=utf-8
+Environment=PYTHONUTF8=1
+Environment=AGENT_PORT=5000
+ExecStart=/boot/SGY/ToolStack5000/.venv/bin/python -m uvicorn asgi:app \
+    --host 0.0.0.0 --port 5000 --workers 1 \
+    --no-server-header --timeout-keep-alive 20 --proxy-headers
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+MemoryHigh=650M
+MemoryMax=800M
+TasksMax=256
+
+StandardOutput=append:/boot/SGY/ToolStack5000/logs/server.log
+StandardError=append:/boot/SGY/ToolStack5000/logs/server.log
+
+NoNewPrivileges=true
+PrivateTmp=true
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

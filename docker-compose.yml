@@ -1,0 +1,29 @@
+# AgentForge 智能体工坊 · Docker Compose（宝塔「容器编排」直接部署）
+# 工作目录必须与 Dockerfile 同级，例如 /www/wwwroot/agent
+
+services:
+  yunzhan-agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: yunzhan-agent:1.0.0
+    container_name: yunzhan-agent
+    restart: unless-stopped
+    ports:
+      - "5100:5100"
+    env_file:
+      - .env
+    environment:
+      AGENT_HOST: "0.0.0.0"
+      AGENT_PORT: "5100"
+      AGENT_DEBUG: "0"
+      AGENT_WORKSPACE: "/app/workspace"
+      TZ: "Asia/Shanghai"
+    volumes:
+      - ./workspace:/app/workspace
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:5100/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s

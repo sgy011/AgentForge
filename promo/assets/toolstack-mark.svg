@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <!-- AgentForge mark: hexagon network + agent figure + orbit -->
+  <g stroke="#0a0a0a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- hexagon edges -->
+    <path d="M64 18 L98 38 L98 78 L64 98 L30 78 L30 38 Z"/>
+    <!-- orbit ellipse -->
+    <ellipse cx="64" cy="58" rx="42" ry="16" transform="rotate(-8 64 58)"/>
+  </g>
+  <!-- hexagon nodes -->
+  <g fill="#0a0a0a">
+    <circle cx="64" cy="18" r="5.2"/>
+    <circle cx="98" cy="38" r="5.2"/>
+    <circle cx="98" cy="78" r="5.2"/>
+    <circle cx="64" cy="98" r="5.2"/>
+    <circle cx="30" cy="78" r="5.2"/>
+    <circle cx="30" cy="38" r="5.2"/>
+  </g>
+  <!-- agent figure -->
+  <g fill="#0a0a0a">
+    <circle cx="64" cy="42" r="9"/>
+    <path d="M48 56 h32 v28 a8 8 0 0 1 -8 8 h-16 a8 8 0 0 1 -8 -8 z"/>
+  </g>
+  <!-- torso split -->
+  <path d="M64 56 v36" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+</svg>

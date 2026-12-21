@@ -1,0 +1,57 @@
+# =============================================================================
+# Co-Sight 智城通智慧城市 Agent — 记忆配置
+# =============================================================================
+# 短期记忆：buffer 类型，滑动窗口缓存最近对话
+# 长期记忆：JSON 文件存储，按 user_id 独立文件
+# =============================================================================
+
+memory:
+  short_term:
+    type: buffer
+    max_size: 10
+    strategy: sliding_window
+    include_tool_calls: true
+    include_tool_results: true
+
+  long_term:
+    type: file
+    storage_dir: data/memory/
+    file_format: json
+    auto_save_on_update: true
+
+    schema:
+      user_id:
+        type: string
+        description: 用户唯一标识（来自 session 或传入）
+        required: true
+
+      city:
+        type: string
+        description: 常用城市/区域（如 成都市、武侯区）
+        required: false
+
+      preferences:
+        type: string
+        description: 用户偏好（如 关注政务办事、出行规划）
+        required: false
+
+      focus_topics:
+        type: string
+        description: 近期关注主题
+        required: false
+
+      notes:
+        type: string
+        description: 其他备注
+        required: false
+
+    update_rules: []
+
+  usage:
+    preload_on_session_start: true
+    auto_retrieve_on_pronoun: true
+    trigger_phrases:
+      - "我的"
+      - "上次"
+      - "之前"
+      - "继续"

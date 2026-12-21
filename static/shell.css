@@ -1,0 +1,139 @@
+@import url("./css/base.css");
+
+/* 与主页 index.html 一致的配色与全宽铺底 */
+:root {
+  --bg-base: #f4f7f9;
+  --bg-mist: #eef3f6;
+  --porcelain: rgba(255, 255, 255, 0.92);
+  --ink: #152028;
+  --ink-soft: #3d4f5c;
+  --muted: #6b7d8a;
+  --line: rgba(21, 32, 40, 0.09);
+  --line-strong: rgba(21, 32, 40, 0.14);
+  --teal: #0a8f7a;
+  --teal-deep: #067a68;
+  --teal-wash: rgba(10, 143, 122, 0.12);
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: Outfit, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --shadow-soft: 0 20px 50px rgba(15, 40, 55, 0.06);
+  --el-color-primary: #0a8f7a;
+  --el-color-primary-light-3: #3aa896;
+  --el-color-primary-light-5: #6cbcad;
+  --el-color-primary-light-7: #9dd1c7;
+  --el-color-primary-light-8: #b8ddd6;
+  --el-color-primary-light-9: #d4ebe6;
+  --el-color-primary-dark-2: #067a68;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body.shell {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background:
+    radial-gradient(820px 480px at 12% -6%, var(--teal-wash), transparent 58%),
+    radial-gradient(640px 420px at 88% 4%, rgba(160, 196, 210, 0.28), transparent 52%),
+    linear-gradient(165deg, #fafcfd 0%, var(--bg-base) 42%, var(--bg-mist) 100%);
+  background-attachment: fixed;
+}
+
+body.shell::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.45;
+  background-image:
+    linear-gradient(rgba(21, 32, 40, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(21, 32, 40, 0.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 20%, transparent 75%);
+}
+
+.shell-page {
+  position: relative;
+  z-index: 1;
+  width: min(1400px, 100%);
+  max-width: 1400px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 20px 28px 48px;
+  box-sizing: border-box;
+}
+
+.shell-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.shell-topbar a {
+  color: var(--teal);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.shell-topbar a:hover { text-decoration: underline; }
+
+.shell-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 26px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(80% 120% at 90% 0%, rgba(10, 143, 122, 0.16), transparent 55%),
+    linear-gradient(135deg, #e8f7f4 0%, #dff3ef 40%, #d5ebe8 100%);
+}
+
+.shell-hero h1,
+.shell-hero .pageTitle {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.85rem;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.shell-hero h1 em {
+  font-style: italic;
+  color: var(--teal);
+}
+
+.shell-hero p,
+.shell-hero .pageSubtitle {
+  margin: 8px 0 0;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: var(--muted);
+  max-width: 56em;
+}
+
+.shell-panel {
+  width: 100%;
+  background: var(--porcelain);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+}
+
+.shell-panel-body {
+  padding: 22px 24px 28px;
+}
+
+@media (max-width: 720px) {
+  .shell-page { padding: 14px 14px 36px; }
+  .shell-hero { padding: 18px 16px; }
+  .shell-hero h1, .shell-hero .pageTitle { font-size: 1.45rem; }
+}

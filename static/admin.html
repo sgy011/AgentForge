@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script src="/static/js/csrf-shim.js?v=20261002"></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta http-equiv="Cache-Control" content="no-store" />
+<title>管理后台 · AgentForge</title>
+<link rel="icon" type="image/svg+xml" href="/static/logo/agentforge-mark.svg?v=20260321" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.8.8/dist/index.css" />
+<link rel="stylesheet" href="/static/shell.css" />
+<script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/element-plus@2.8.8/dist/index.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --adm-rail: 228px;
+    --adm-gap: 18px;
+    --adm-font: 15px;
+    --adm-table-font: 14.5px;
+  }
+  [v-cloak] { display: none !important; }
+  body.shell { overflow-x: hidden; }
+  .shell-page.adm-app {
+    max-width: none; width: 100%;
+    min-height: 100vh; margin: 0; padding: 0;
+    display: flex; flex-direction: column;
+    font-size: var(--adm-font);
+    line-height: 1.5;
+  }
+  .adm-top {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 28px; border-bottom: 1px solid var(--line);
+    background: rgba(255,255,255,.78);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 20;
+  }
+  .adm-brand {
+    display: flex; align-items: center; gap: 10px;
+    text-decoration: none; color: var(--ink);
+  }
+  .adm-brand img { width: 30px; height: 30px; }
+  .adm-brand-name {
+    font-family: var(--font-serif); font-size: 1.22rem; font-weight: 500;
+  }
+  .adm-brand-name em { font-style: italic; color: var(--teal); font-weight: 400; }
+  .adm-top-links { display: flex; gap: 4px; margin-left: 10px; padding-left: 14px; border-left: 1px solid var(--line); }
+  .adm-top-links a {
+    color: var(--ink-soft); font-size: 0.98rem; font-weight: 500;
+    padding: 8px 12px; border-radius: 8px; text-decoration: none;
+  }
+  .adm-top-links a:hover { color: var(--teal); background: var(--teal-wash); }
+  .adm-spacer { margin-left: auto; color: var(--ink-soft); font-size: 0.95rem; display: flex; align-items: center; gap: 12px; }
+  .adm-spacer a { color: var(--teal); text-decoration: none; font-weight: 600; }
+
+  .adm-body { display: flex; flex: 1; min-height: 0; }
+  .adm-rail {
+    width: var(--adm-rail); flex-shrink: 0;
+    padding: 20px 14px 32px;
+    border-right: 1px solid var(--line);
+    background: rgba(255,255,255,.55);
+  }
+  .adm-rail .rail-label {
+    font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--muted); margin: 0 10px 10px; font-weight: 600;
+  }
+  .adm-nav-btn {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; border: none; background: transparent; cursor: pointer;
+    text-align: left; font: inherit; font-size: 0.98rem; font-weight: 500; color: var(--ink-soft);
+    padding: 11px 12px; border-radius: 10px; margin-bottom: 4px;
+    transition: background .15s, color .15s;
+  }
+  .adm-nav-btn:hover { background: var(--teal-wash); color: var(--teal); }
+  .adm-nav-btn.is-on { background: #fff; color: var(--teal); box-shadow: 0 1px 4px rgba(15,40,55,.06); font-weight: 600; }
+  .adm-nav-btn .badge {
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: #c45c4a; color: #fff; font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .adm-main { flex: 1; min-width: 0; padding: 22px 28px 56px; }
+
+  .page-head { margin-bottom: 18px; }
+  .page-head h2 {
+    margin: 0 0 6px; font-family: var(--font-serif); font-size: 1.55rem; font-weight: 500;
+  }
+  .page-head p { margin: 0; color: var(--ink-soft); font-size: 1rem; }
+
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px; margin-bottom: 18px;
+  }
+  @media (max-width: 1100px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 720px) {
+    .adm-body { flex-direction: column; }
+    .adm-rail { width: 100%; border-right: none; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px; padding: 12px; }
+    .adm-rail .rail-label { width: 100%; }
+    .adm-nav-btn { width: auto; }
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+  }
+  .stat-card {
+    background: rgba(255,255,255,.88); border: 1px solid var(--line);
+    border-radius: 14px; padding: 16px 18px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .stat-card.clickable { cursor: pointer; }
+  .stat-card.clickable:hover { border-color: rgba(10,143,122,.35); box-shadow: 0 8px 24px rgba(15,40,55,.06); }
+  .stat-card .k { font-size: 0.9rem; color: var(--ink-soft); margin-bottom: 8px; font-weight: 500; }
+  .stat-card .v { font-family: var(--font-serif); font-size: 1.75rem; font-weight: 500; color: var(--ink); line-height: 1.1; }
+  .stat-card .s { margin-top: 6px; font-size: 0.88rem; color: var(--muted); }
+  .stat-card.warn .v { color: #b54a3a; }
+
+  .chart-grid {
+    display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 16px;
+  }
+  @media (max-width: 1100px) { .chart-grid { grid-template-columns: 1fr; } }
+  .chart-box {
+    position: relative; height: 260px; width: 100%;
+  }
+  .chart-box canvas { width: 100% !important; height: 100% !important; }
+  .usage-top-list { list-style: none; margin: 0; padding: 0; }
+  .usage-top-list li {
+    display: grid; grid-template-columns: 28px 1fr auto; gap: 8px 10px;
+    align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line);
+  }
+  .usage-top-list li:last-child { border-bottom: none; }
+  .usage-top-list .rank {
+    width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center;
+    background: rgba(10,143,122,.1); color: var(--teal); font-size: 0.82rem; font-weight: 700;
+  }
+  .usage-top-list .who { min-width: 0; }
+  .usage-top-list .who strong {
+    display: block; font-size: 0.95rem; color: var(--ink); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .usage-top-list .who span {
+    display: block; font-size: 0.82rem; color: var(--muted); white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .usage-top-list .tok { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .usage-top-list .tok small { display: block; font-weight: 500; color: var(--muted); text-align: right; }
+
+  .wiki-detail-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+  }
+  @media (max-width: 900px) { .wiki-detail-grid { grid-template-columns: 1fr; } }
+  .wiki-cat-card {
+    border: 1px solid var(--line); border-radius: 12px; padding: 14px 14px 10px; background: #fff;
+  }
+  .wiki-cat-card .hd {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px;
+  }
+  .wiki-cat-card .hd strong { font-size: 1rem; color: var(--ink); }
+  .wiki-cat-card .hd span { font-size: 0.85rem; color: var(--muted); }
+  .cat-bar-row {
+    display: grid; grid-template-columns: minmax(72px, 34%) 1fr auto; gap: 8px; align-items: center;
+    margin-bottom: 7px;
+  }
+  .cat-bar-row .n {
+    font-size: 0.82rem; color: var(--ink-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cat-bar-track {
+    height: 8px; border-radius: 999px; background: rgba(10,143,122,.1); overflow: hidden;
+  }
+  .cat-bar-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #0d9f88, #056b5c);
+  }
+  .cat-bar-row .c small.new-tag {
+    display: inline-block; margin-left: 4px; color: #0a8f7a; font-weight: 600; font-size: 0.75rem;
+  }
+  .cat-bar-row .c {
+    font-size: 0.82rem; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; min-width: 2.5em; text-align: right;
+  }
+  .cat-empty { margin: 4px 0 8px; font-size: 0.88rem; color: var(--muted); }
+
+  .panel {
+    background: rgba(255,255,255,.9); border: 1px solid var(--line);
+    border-radius: 16px; padding: 18px 20px; margin-bottom: 16px;
+    box-shadow: 0 10px 30px rgba(15,40,55,.03);
+  }
+  .panel-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .panel-hd h3 {
+    margin: 0; font-family: var(--font-serif); font-size: 1.2rem; font-weight: 500;
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .muted { color: var(--ink-soft); font-size: 0.95rem; }
+  .path-cell { font-family: ui-monospace, Consolas, monospace; font-size: 0.88rem; color: var(--muted); word-break: break-all; }
+
+  input.adm-inp, select.adm-inp {
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+    font: inherit; font-size: 0.98rem; min-width: 160px; background: #fff; color: var(--ink);
+  }
+  input.adm-inp:focus, select.adm-inp:focus, textarea.adm-body:focus {
+    outline: none; border-color: rgba(10,143,122,.45); box-shadow: 0 0 0 3px var(--teal-wash);
+  }
+  textarea.adm-body {
+    width: 100%; min-height: 160px; border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; font: inherit; resize: vertical; background: #fff;
+  }
+  .seg { display: inline-flex; gap: 3px; background: rgba(10,143,122,.08); padding: 3px; border-radius: 10px; }
+  .seg button {
+    border: none; background: transparent; padding: 7px 14px; border-radius: 8px;
+    cursor: pointer; font: inherit; font-size: 0.95rem; color: var(--ink-soft);
+  }
+  .seg button.is-on { background: #fff; color: var(--teal); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+
+  /* Element Plus 表格：可读字号 + 避免隐藏挂载塌缩 */
+  .panel { overflow-x: auto; }
+  .adm-table.el-table {
+    width: 100% !important;
+    font-size: var(--adm-table-font) !important;
+    --el-table-header-text-color: var(--ink-soft);
+    --el-table-text-color: var(--ink);
+    --el-font-size-base: var(--adm-table-font);
+  }
+  .adm-table .el-table__inner-wrapper,
+  .adm-table .el-table__header-wrapper,
+  .adm-table .el-table__body-wrapper { width: 100% !important; }
+  .adm-table .el-table__header,
+  .adm-table .el-table__body { width: 100% !important; table-layout: fixed !important; }
+  .adm-table .el-table__header th {
+    background: #f7fafb !important; color: var(--ink-soft); font-weight: 600;
+    font-size: var(--adm-table-font) !important;
+  }
+  .adm-table .el-table__cell {
+    vertical-align: middle;
+    font-size: var(--adm-table-font) !important;
+    padding: 12px 0 !important;
+  }
+  .adm-table .el-table__cell .cell {
+    font-size: inherit !important;
+    line-height: 1.45;
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .adm-table .cell-title { font-weight: 600; color: var(--ink); }
+  .adm-table .cell-sub { font-size: 0.88rem; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .adm-app .el-button { font-size: 0.95rem; }
+  .adm-app .el-pagination { font-size: 0.95rem; }
+  .adm-app .el-pagination .el-pager li,
+  .adm-app .el-pagination button { font-size: 0.95rem !important; }
+  .title-link { color: var(--ink); text-decoration: none; }
+  .title-link:hover { color: var(--teal); }
+
+  .alert-bar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 12px 16px; border-radius: 12px; margin-bottom: 16px;
+    background: rgba(196,92,74,.08); border: 1px solid rgba(196,92,74,.2); color: #8a3d32;
+    font-size: 0.92rem;
+  }
+  .alert-bar strong { font-weight: 700; }
+  .alert-bar .el-button { margin-left: auto; }
+
+  .adm-login-wrap {
+    max-width: 420px; margin: 72px auto; padding: 32px 30px;
+    background: rgba(255,255,255,.9); border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: var(--shadow-soft);
+  }
+  .adm-login-wrap h1 {
+    font-family: var(--font-serif); font-size: 1.6rem; font-weight: 500; margin: 0 0 8px;
+  }
+  .adm-login-wrap h1 em { font-style: italic; color: var(--teal); font-weight: 400; }
+  .adm-login-wrap .hint { color: var(--ink-soft); font-size: 0.92rem; margin: 0 0 18px; line-height: 1.55; }
+  .adm-login-wrap label { display: block; font-size: 0.86rem; color: var(--ink-soft); margin: 12px 0 6px; font-weight: 500; }
+  .adm-login-wrap .err { color: #c45c4a; font-size: 0.9rem; min-height: 1.2em; margin: 10px 0; }
+  .adm-login-wrap .adm-inp { width: 100%; box-sizing: border-box; }
+  .adm-login-actions { display: flex; gap: 12px; align-items: center; margin-top: 16px; }
+
+  .drawer-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .drawer-body {
+    white-space: pre-wrap; word-break: break-word; font-size: 0.92rem; line-height: 1.55;
+    max-height: 55vh; overflow: auto; padding: 12px; background: #f7fafb; border-radius: 10px;
+    border: 1px solid var(--line);
+  }
+  .drawer-title { margin: 0 0 10px; font-size: 1.15rem; }
+  .hint-spaced { margin-top: 18px; }
+  .rail-label-spaced { margin-top: 16px; }
+  .panel-tight { margin-top: 4px; }
+  .adm-pager { margin-top: 14px; }
+  .muted-flush { margin-top: 0; }
+  .muted-pre { margin: 0 0 12px; }
+  .stat-grid-wiki { margin: 8px 0 16px; }
+  .stat-grid-feedback { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 720px) { .stat-grid-feedback { grid-template-columns: 1fr; } }
+  .adm-inp-wide { min-width: 220px; }
+  .adm-inp-date { width: 150px; }
+  .adm-inp-uid { width: 90px; }
+  .adm-inp-email { min-width: 240px; }
+  .adm-inp-block { width: 100%; box-sizing: border-box; min-width: 0; }
+  .chk-inline {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.9rem; color: var(--ink-soft);
+  }
+  .wiki-upload-hint { margin: 8px 0 6px; }
+  .wiki-file-name { margin-left: 8px; }
+  .toolbar-spaced { margin-top: 16px; }
+  .visually-hidden {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+</style>
+</head>
+<body class="shell">
+<div id="app" class="shell-page adm-app" v-cloak>
+
+  <header class="adm-top">
+    <a class="adm-brand" href="/admin">
+      <img src="/static/logo/agentforge-mark.png?v=20260321" alt="" />
+      <span class="adm-brand-name">AgentForge <em>管理</em></span>
+    </a>
+    <nav class="adm-top-links" v-if="authed">
+      <a href="/ai-wiki">专栏前台</a>
+      <a href="/community">社区前台</a>
+    </nav>
+    <div class="adm-spacer" v-if="authed">
+      <span>{{ me.email }}</span>
+      <a href="/logout?scope=admin">退出管理</a>
+    </div>
+  </header>
+
+  <div class="adm-login-wrap" v-if="!authed">
+    <h1>管理 <em>后台</em></h1>
+    <p class="hint">请使用<strong>独立管理员账号</strong>登录；与业务用户分槽，可同时保持前台登录。</p>
+    <label for="admLoginEmail">管理员邮箱</label>
+    <input id="admLoginEmail" class="adm-inp" v-model="loginEmail" type="email" autocomplete="username" placeholder="admin@example.com" @keyup.enter="doAdminLogin" />
+    <label for="admLoginPassword">密码</label>
+    <input id="admLoginPassword" class="adm-inp" v-model="loginPassword" type="password" autocomplete="current-password" placeholder="请输入密码" @keyup.enter="doAdminLogin" />
+    <div class="err">{{ loginErr }}</div>
+    <div class="adm-login-actions">
+      <el-button type="primary" :loading="loginBusy" @click="doAdminLogin">登录进入后台</el-button>
+    </div>
+    <p class="hint hint-spaced" v-if="blockedUser">
+      当前前台业务账号 {{ blockedUser }} 仍保持登录，不会被顶号。请在下方使用管理员账号进入后台。
+    </p>
+  </div>
+
+  <div class="adm-body" v-if="authed">
+    <aside class="adm-rail">
+      <p class="rail-label">运营</p>
+      <button type="button" class="adm-nav-btn" :class="{ 'is-on': tab==='overview' }" @click="go('overview')">总览</button>
+      <button type="button" class="adm-nav-btn" :class="{ 'is-on': tab==='users' }" @click="go('users')">用户</button>
+      <button type="button" class="adm-nav-btn" :class="{ 'is-on': tab==='usage' }" @click="go('usage')">Token 用量</button>
+      <p class="rail-label rail-label-spaced">内容</p>
+      <button type="button" class="adm-nav-btn" :class="{ 'is-on': tab==='wiki' }" @click="go('wiki')">专栏条目</button>
+      <button type="button" class="adm-nav-btn" :class="{ 'is-on': tab==='community' }" @click="go('community')">
+        <span>社区审核</span>
+        <span class="badge" v-if="(ov.community_reported_posts||0) > 0">{{ ov.community_reported_posts > 99 ? '99+' : ov.community_reported_posts }}</span>
+      </button>
+      <button type="button" class="adm-nav-btn" :class="{ 'is-on': tab==='feedback' }" @click="go('feedback')">专栏反馈</button>
+      <p class="rail-label rail-label-spaced">系统</p>
+      <button type="button" class="adm-nav-btn" :class="{ 'is-on': tab==='activity' }" @click="go('activity')">操作日志</button>
+      <button type="button" class="adm-nav-btn" :class="{ 'is-on': tab==='security' }" @click="go('security')">登录安全</button>
+    </aside>
+
+    <main class="adm-main">
+      <!-- 总览 -->
+      <section v-if="tab==='overview'">
+        <div class="page-head">
+          <h2>运营总览</h2>
+          <p>用户、用量与社区健康度一览；点击指标可跳转到对应处理。</p>
+        </div>
+        <div class="alert-bar" v-if="(ov.community_reported_posts||0) > 0">
+          <span>有 <strong>{{ ov.community_reported_posts }}</strong> 篇帖子被举报，建议优先审核。</span>
+          <el-button size="small" type="danger" plain @click="goCommunityReported">去处理</el-button>
+        </div>
+        <div class="stat-grid" v-loading="loading.overview">
+          <div class="stat-card clickable" @click="go('users')">
+            <div class="k">注册用户</div>
+            <div class="v">{{ ov.users_total || 0 }}</div>
+            <div class="s">近 7 日 +{{ ov.users_7d || 0 }} · 活跃 {{ ov.active_users_7d || 0 }}</div>
+          </div>
+          <div class="stat-card clickable" @click="go('usage')">
+            <div class="k">今日 Token</div>
+            <div class="v">{{ fmt(ov.tokens_today) }}</div>
+            <div class="s">调用 {{ ov.calls_today || 0 }} · 近7日 {{ fmt(ov.tokens_7d) }}</div>
+          </div>
+          <div class="stat-card clickable" @click="go('community')">
+            <div class="k">社区帖子</div>
+            <div class="v">{{ ov.community_posts_visible || 0 }}</div>
+            <div class="s">隐藏 {{ ov.community_posts_hidden || 0 }} · 举报记录 {{ ov.community_reports || 0 }}</div>
+          </div>
+          <div class="stat-card clickable" :class="{ warn: (ov.community_reported_posts||0)>0 }" @click="goCommunityReported">
+            <div class="k">待审举报帖</div>
+            <div class="v">{{ ov.community_reported_posts || 0 }}</div>
+            <div class="s">反馈有用 {{ ov.feedback_useful || 0 }} / 无用 {{ ov.feedback_useless || 0 }}</div>
+          </div>
+        </div>
+
+        <div class="chart-grid" v-loading="loading.overview">
+          <div class="panel panel-tight">
+            <div class="panel-hd">
+              <h3>近 14 日 Token</h3>
+              <span class="muted">调用合计 {{ fmt(ov.calls_7d) }}（近7日）</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chartTokens" aria-label="近14日 Token 折线图"></canvas>
+            </div>
+          </div>
+          <div class="panel panel-tight">
+            <div class="panel-hd">
+              <h3>专栏体量</h3>
+              <span class="muted">合计 {{ wikiOv.total_pages || 0 }} 页</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chartWiki" aria-label="专栏分栏体量图"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid" v-loading="loading.overview">
+          <div class="panel panel-tight">
+            <div class="panel-hd">
+              <h3>今日用量 Top 用户</h3>
+              <el-button size="small" text type="primary" @click="go('usage')">查看全部</el-button>
+            </div>
+            <ul class="usage-top-list" v-if="(ov.usage_top_users || []).length">
+              <li v-for="(u, i) in (ov.usage_top_users || [])" :key="u.user_id + '-' + i">
+                <span class="rank">{{ i + 1 }}</span>
+                <div class="who">
+                  <strong>{{ u.username || ('用户 #' + (u.user_id ?? '—')) }}</strong>
+                  <span>{{ u.email || '—' }}</span>
+                </div>
+                <div class="tok">
+                  {{ fmt(u.total_tokens) }}
+                  <small>{{ u.calls || 0 }} 次</small>
+                </div>
+              </li>
+            </ul>
+            <p class="muted" v-else>今日暂无用量记录。</p>
+          </div>
+          <div class="panel panel-tight">
+            <div class="panel-hd">
+              <h3>近 7 日调用来源</h3>
+              <span class="muted">按 Token 占比</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chartSource" aria-label="近7日调用来源"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel panel-tight">
+          <div class="panel-hd">
+            <h3>专栏分栏</h3>
+            <span class="muted">合计 {{ wikiOv.total_pages || 0 }} 页 · 人工精选 {{ wikiOv.manual_total || 0 }}</span>
+          </div>
+          <div class="stat-grid">
+            <div
+              class="stat-card clickable"
+              v-for="s in (wikiOv.sections || [])"
+              :key="s.id"
+              @click="goWikiSection(s.id)"
+            >
+              <div class="k">{{ s.name || s.id }}</div>
+              <div class="v">{{ s.pages ?? 0 }}</div>
+              <div class="s">{{ wikiSectionStatus(s) }}{{ wikiSectionHint(s.id) }}</div>
+            </div>
+            <div class="stat-card clickable" @click="goWikiSection('code')">
+              <div class="k">人工 · 项目跟踪</div>
+              <div class="v">{{ wikiOv.manual_code || 0 }}</div>
+              <div class="s">点击管理条目</div>
+            </div>
+            <div class="stat-card clickable" @click="goWikiSection('frontier')">
+              <div class="k">人工 · 动态前沿</div>
+              <div class="v">{{ wikiOv.manual_frontier || 0 }}</div>
+              <div class="s">点击管理条目</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel panel-tight">
+          <div class="panel-hd">
+            <h3>专栏分类明细</h3>
+            <span class="muted">合计 {{ wikiOv.total_pages || 0 }} 页 · 今日 +{{ wikiOv.new_today || 0 }} · 近7日 +{{ wikiOv.new_7d || 0 }}</span>
+          </div>
+          <div class="wiki-detail-grid">
+            <div class="wiki-cat-card" v-for="s in (wikiOv.sections || [])" :key="'cat-' + s.id">
+              <div class="hd">
+                <strong>{{ s.name || s.id }}</strong>
+                <span>{{ s.pages ?? 0 }} 页 · {{ (s.categories || []).length }} 类 · 7日 +{{ s.new_7d || 0 }}</span>
+              </div>
+              <template v-if="(s.categories || []).length">
+                <div class="cat-bar-row" v-for="c in (s.categories || []).slice(0, 8)" :key="s.id + '-' + c.id">
+                  <span class="n" :title="c.name">{{ c.name }}</span>
+                  <div class="cat-bar-track">
+                    <div class="cat-bar-fill" :style="{ width: catBarPct(c.pages, s.pages) }"></div>
+                  </div>
+                  <span class="c">{{ c.pages }}<small v-if="(c.new_7d||0)>0" class="new-tag">+{{ c.new_7d }}</small></span>
+                </div>
+                <p class="muted" v-if="(s.categories || []).length > 8">另有 {{ (s.categories || []).length - 8 }} 个分类…</p>
+              </template>
+              <p class="cat-empty" v-else>暂无下级分类统计<span v-if="(s.new_7d||0)>0">（近7日新增 {{ s.new_7d }}）</span></p>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-grid" v-loading="loading.overview">
+          <div class="panel panel-tight">
+            <div class="panel-hd">
+              <h3>智能体任务 Top20</h3>
+              <span class="muted">相近合并 · 近7日 {{ (ov.agent_task_types && ov.agent_task_types.total) || 0 }} 次</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chartTasks" aria-label="近7日智能体任务Top20"></canvas>
+            </div>
+            <ul class="usage-top-list" v-if="((ov.agent_task_types && ov.agent_task_types.items) || []).length">
+              <li v-for="(t, i) in ((ov.agent_task_types && ov.agent_task_types.items) || [])" :key="t.id + '-' + i">
+                <span class="rank">{{ i + 1 }}</span>
+                <div class="who">
+                  <strong>{{ t.name || t.id }}</strong>
+                  <span>{{ t.pct || 0 }}%</span>
+                </div>
+                <div class="tok">
+                  {{ t.calls || 0 }}
+                  <small>次</small>
+                </div>
+              </li>
+            </ul>
+            <p class="muted" v-else style="padding:0 4px 8px">近7日暂无智能体执行记录。</p>
+          </div>
+          <div class="panel panel-tight">
+            <div class="panel-hd">
+              <h3>专栏新增 Top 分类</h3>
+              <span class="muted">近7日新增</span>
+            </div>
+            <ul class="usage-top-list" v-if="wikiNewTop.length">
+              <li v-for="(c, i) in wikiNewTop" :key="'new-' + c.sid + '-' + c.id">
+                <span class="rank">{{ i + 1 }}</span>
+                <div class="who">
+                  <strong>{{ c.name }}</strong>
+                  <span>{{ c.section }}</span>
+                </div>
+                <div class="tok">
+                  +{{ c.new_7d || 0 }}
+                  <small>今日 +{{ c.new_today || 0 }}</small>
+                </div>
+              </li>
+            </ul>
+            <p class="muted" v-else style="padding:0 4px 8px">近7日暂无专栏新增。</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-hd"><h3>快捷操作</h3></div>
+          <div class="toolbar">
+            <el-button type="primary" @click="goWikiSection('code')">添加专栏条目</el-button>
+            <el-button @click="go('community')">社区审核</el-button>
+            <el-button @click="go('security')">登录锁定</el-button>
+            <el-button @click="loadOverview">刷新数据</el-button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 用户 -->
+      <section v-if="tab==='users'">
+        <div class="page-head"><h2>用户</h2><p>只读列表；按邮箱或用户名检索。</p></div>
+        <div class="panel">
+          <div class="toolbar">
+            <input class="adm-inp" v-model="userQ" placeholder="搜索邮箱 / 用户名" @keyup.enter="loadUsers(1)" />
+            <el-button type="primary" @click="loadUsers(1)">搜索</el-button>
+            <span class="muted">共 {{ usersTotal }} 人</span>
+          </div>
+          <el-table class="adm-table" :data="users" v-loading="loading.users" stripe border empty-text="暂无用户">
+            <el-table-column label="ID" width="80">
+              <template #default="{ row }">{{ row.id ?? row.user_id ?? '—' }}</template>
+            </el-table-column>
+            <el-table-column label="用户名" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.username || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="邮箱" min-width="220" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.email || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="注册时间" width="180">
+              <template #default="{ row }">{{ fmtTs(row.created_at) }}</template>
+            </el-table-column>
+          </el-table>
+          <el-pagination
+            class="adm-pager"
+            background layout="total, prev, pager, next"
+            :total="usersTotal" :page-size="userLimit" :current-page="userPage"
+            @current-change="loadUsers"
+          />
+        </div>
+      </section>
+
+      <!-- Token -->
+      <section v-if="tab==='usage'">
+        <div class="page-head">
+          <h2>Token 用量</h2>
+          <p>自计量接入日起统计对话 / 多智能体 / 面试等 LLM 调用；按日与按用户查看。</p>
+        </div>
+        <div class="panel">
+          <div class="panel-hd"><h3>按日汇总</h3><el-button size="small" @click="loadUsage">刷新</el-button></div>
+          <p class="muted muted-pre" v-if="!loading.usage && !usageDaily.length">
+            暂无记录。用户在前台发起对话或任务后，用量会自动出现在此（今日 {{ usageToday || '—' }}）。
+          </p>
+          <el-table class="adm-table" :data="usageDaily" v-loading="loading.usage" stripe border empty-text="暂无用量">
+            <el-table-column label="日期" width="120">
+              <template #default="{ row }">{{ row.day || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="输入" min-width="110">
+              <template #default="{ row }">{{ fmt(row.prompt_tokens) }}</template>
+            </el-table-column>
+            <el-table-column label="输出" min-width="110">
+              <template #default="{ row }">{{ fmt(row.completion_tokens) }}</template>
+            </el-table-column>
+            <el-table-column label="合计" min-width="110">
+              <template #default="{ row }">{{ fmt(row.total_tokens) }}</template>
+            </el-table-column>
+            <el-table-column label="调用" width="90">
+              <template #default="{ row }">{{ row.calls ?? 0 }}</template>
+            </el-table-column>
+          </el-table>
+        </div>
+        <div class="panel">
+          <div class="panel-hd"><h3>按用户 Top</h3></div>
+          <div class="toolbar">
+            <input class="adm-inp" v-model="usageDay" placeholder="YYYY-MM-DD" />
+            <el-button @click="loadUsageByUser">查询</el-button>
+            <el-button @click="usageDay=usageToday; loadUsageByUser()">今日</el-button>
+          </div>
+          <el-table class="adm-table" :data="usageByUser" stripe border empty-text="当日无用量">
+            <el-table-column label="UID" width="80">
+              <template #default="{ row }">{{ row.user_id ?? '—' }}</template>
+            </el-table-column>
+            <el-table-column label="用户" min-width="120" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.username || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="邮箱" min-width="200" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.email || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="Token" min-width="110">
+              <template #default="{ row }">{{ fmt(row.total_tokens) }}</template>
+            </el-table-column>
+            <el-table-column label="调用" width="80">
+              <template #default="{ row }">{{ row.calls ?? 0 }}</template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </section>
+
+      <!-- 专栏 -->
+      <section v-if="tab==='wiki'">
+        <div class="page-head">
+          <h2>专栏</h2>
+          <p>总览五栏规模；在项目跟踪 / 动态前沿中管理人工精选（可贴 Markdown 或上传文档）。</p>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <div class="seg">
+              <button type="button" :class="{ 'is-on': wikiSection==='overview' }" @click="setWikiSection('overview')">总览</button>
+              <button type="button" :class="{ 'is-on': wikiSection==='code' }" @click="setWikiSection('code')">项目跟踪</button>
+              <button type="button" :class="{ 'is-on': wikiSection==='frontier' }" @click="setWikiSection('frontier')">动态前沿</button>
+            </div>
+            <el-button v-if="wikiSection!=='overview'" type="primary" @click="openWikiCreate">添加条目</el-button>
+            <el-button v-else @click="loadWikiOv()">刷新</el-button>
+          </div>
+
+          <template v-if="wikiSection==='overview'">
+            <div class="stat-grid stat-grid-wiki" v-loading="loading.wiki">
+              <div class="stat-card">
+                <div class="k">专栏总页数</div>
+                <div class="v">{{ wikiOv.total_pages || 0 }}</div>
+                <div class="s">五栏合计</div>
+              </div>
+              <div class="stat-card">
+                <div class="k">人工精选合计</div>
+                <div class="v">{{ wikiOv.manual_total || 0 }}</div>
+                <div class="s">仅 admin 目录</div>
+              </div>
+              <div class="stat-card clickable" @click="setWikiSection('code')">
+                <div class="k">项目跟踪 · 人工</div>
+                <div class="v">{{ wikiOv.manual_code || 0 }}</div>
+                <div class="s">点击管理</div>
+              </div>
+              <div class="stat-card clickable" @click="setWikiSection('frontier')">
+                <div class="k">动态前沿 · 人工</div>
+                <div class="v">{{ wikiOv.manual_frontier || 0 }}</div>
+                <div class="s">点击管理</div>
+              </div>
+            </div>
+            <el-table class="adm-table" :data="wikiOv.sections || []" stripe border empty-text="暂无专栏分区数据">
+              <el-table-column label="栏目" min-width="140">
+                <template #default="{ row }">{{ row.name || row.id || '—' }}</template>
+              </el-table-column>
+              <el-table-column label="ID" width="120">
+                <template #default="{ row }">{{ row.id || '—' }}</template>
+              </el-table-column>
+              <el-table-column label="页数" width="100">
+                <template #default="{ row }">{{ row.pages ?? 0 }}</template>
+              </el-table-column>
+              <el-table-column label="状态" width="120">
+                <template #default="{ row }">{{ wikiSectionStatus(row) }}</template>
+              </el-table-column>
+            </el-table>
+          </template>
+
+          <el-table v-else class="adm-table" :data="wikiItems" v-loading="loading.wiki" stripe border empty-text="暂无人工条目">
+            <el-table-column label="标题" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }"><span class="cell-title">{{ row.title || '（无标题）' }}</span></template>
+            </el-table-column>
+            <el-table-column label="分类" width="100" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.category || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="来源" width="72">
+              <template #default>人工</template>
+            </el-table-column>
+            <el-table-column label="大小" width="88">
+              <template #default="{ row }">{{ fmtBytes(row.bytes) }}</template>
+            </el-table-column>
+            <el-table-column label="路径" min-width="200">
+              <template #default="{ row }"><span class="path-cell">{{ row.path }}</span></template>
+            </el-table-column>
+            <el-table-column label="更新" width="160">
+              <template #default="{ row }">{{ fmtTs(row.mtime) }}</template>
+            </el-table-column>
+            <el-table-column label="操作" width="200" fixed="right">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="openWiki(row.path)">查看</el-button>
+                <el-button link type="primary" @click="openWikiEdit(row)">编辑</el-button>
+                <el-button link type="danger" @click="delWiki(row.path)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </section>
+
+      <!-- 社区 -->
+      <section v-if="tab==='community'">
+        <div class="page-head">
+          <h2>社区审核</h2>
+          <p>按状态 / 类型 / 举报筛选；可预览后隐藏、恢复或删除。</p>
+        </div>
+        <div class="panel">
+          <div class="panel-hd">
+            <h3>帖子</h3>
+            <span class="muted">共 {{ postsTotal }} 条</span>
+          </div>
+          <div class="toolbar">
+            <input class="adm-inp adm-inp-wide" v-model="postQ" placeholder="标题 / 内容 / 作者" @keyup.enter="loadPosts(1)" />
+            <select class="adm-inp" v-model="postStatus" title="帖子状态" aria-label="帖子状态" @change="loadPosts(1)">
+              <option value="all">全部状态</option>
+              <option value="visible">仅可见</option>
+              <option value="hidden">仅隐藏</option>
+            </select>
+            <select class="adm-inp" v-model="postType" title="帖子类型" aria-label="帖子类型" @change="loadPosts(1)">
+              <option value="all">全部类型</option>
+              <option value="project">项目</option>
+              <option value="question">问题</option>
+            </select>
+            <label class="chk-inline">
+              <input type="checkbox" v-model="postReported" @change="loadPosts(1)" /> 仅被举报
+            </label>
+            <el-button type="primary" @click="loadPosts(1)">搜索</el-button>
+          </div>
+          <el-table
+            class="adm-table"
+            :data="posts"
+            v-loading="loading.posts"
+            stripe border
+            empty-text="暂无帖子"
+            @row-click="openPostDrawer"
+          >
+            <el-table-column label="ID" width="70">
+              <template #default="{ row }">{{ row.id ?? '—' }}</template>
+            </el-table-column>
+            <el-table-column label="标题" min-width="220">
+              <template #default="{ row }">
+                <div class="cell-title">{{ row.title || '（无标题）' }}</div>
+                <div class="cell-sub" v-if="row.preview">{{ row.preview }}</div>
+              </template>
+            </el-table-column>
+            <el-table-column label="作者" width="110" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.author || row.username || ('#' + row.user_id) }}</template>
+            </el-table-column>
+            <el-table-column label="类型" width="80">
+              <template #default="{ row }">{{ row.post_type === 'project' ? '项目' : '问题' }}</template>
+            </el-table-column>
+            <el-table-column label="状态" width="88">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.hidden ? 'info' : 'success'">{{ row.hidden ? '已隐藏' : '可见' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="举报" width="72">
+              <template #default="{ row }">
+                <el-tag v-if="(row.report_count||0) > 0" size="small" type="danger">{{ row.report_count }}</el-tag>
+                <span v-else class="muted">0</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="互动" width="100">
+              <template #default="{ row }">
+                <span class="muted">赞{{ row.like_count||0 }} · 回{{ row.reply_count||0 }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="200" fixed="right">
+              <template #default="{ row }">
+                <el-button link type="primary" @click.stop="openPostDrawer(row)">预览</el-button>
+                <el-button v-if="!row.hidden" link type="warning" @click.stop="hidePost(row.id)">隐藏</el-button>
+                <el-button v-else link type="success" @click.stop="unhidePost(row.id)">恢复</el-button>
+                <el-button link type="danger" @click.stop="delPost(row.id)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-pagination
+            class="adm-pager"
+            background layout="total, prev, pager, next"
+            :total="postsTotal" :page-size="postLimit" :current-page="postPage"
+            @current-change="loadPosts"
+          />
+        </div>
+        <div class="panel">
+          <div class="panel-hd"><h3>举报记录</h3><el-button size="small" @click="loadReports">刷新</el-button></div>
+          <el-table class="adm-table" :data="reports" v-loading="loading.reports" stripe border empty-text="暂无举报">
+            <el-table-column label="ID" width="70">
+              <template #default="{ row }">{{ row.id ?? '—' }}</template>
+            </el-table-column>
+            <el-table-column label="帖子 ID" width="90">
+              <template #default="{ row }">{{ row.post_id ?? '—' }}</template>
+            </el-table-column>
+            <el-table-column label="帖子标题" min-width="180" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.post_title || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="原因" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.reason || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="帖状态" width="90">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.post_hidden ? 'info' : 'success'">{{ row.post_hidden ? '已隐藏' : '可见' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="时间" width="160">
+              <template #default="{ row }">{{ fmtTs(row.created_at) }}</template>
+            </el-table-column>
+            <el-table-column label="操作" width="160" fixed="right">
+              <template #default="{ row }">
+                <el-button link type="warning" v-if="!row.post_hidden" @click="hidePost(row.post_id)">隐藏帖</el-button>
+                <el-button link type="success" v-else @click="unhidePost(row.post_id)">恢复帖</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </section>
+
+      <!-- 反馈 -->
+      <section v-if="tab==='feedback'">
+        <div class="page-head"><h2>专栏反馈</h2><p>用户对专栏内容的有用 / 需改进标记与补充说明；汇总比例与可执行修改建议。</p></div>
+        <div class="stat-grid stat-grid-feedback" style="margin-bottom:14px" v-loading="loading.feedback">
+          <div class="stat-card">
+            <div class="k">反馈总数</div>
+            <div class="v">{{ feedbackStats.total }}</div>
+            <div class="s">近采样 {{ feedback.length }} 条</div>
+          </div>
+          <div class="stat-card">
+            <div class="k">有用</div>
+            <div class="v">{{ feedbackStats.useful }}</div>
+            <div class="s">占比 {{ feedbackStats.usefulPct }}%</div>
+          </div>
+          <div class="stat-card">
+            <div class="k">需改进</div>
+            <div class="v">{{ feedbackStats.useless }}</div>
+            <div class="s">占比 {{ feedbackStats.uselessPct }}%</div>
+          </div>
+        </div>
+        <div class="chart-grid" style="margin-bottom:14px" v-loading="loading.feedback">
+          <div class="panel panel-tight">
+            <div class="panel-hd">
+              <h3>有用 / 需改进比例</h3>
+              <span class="muted">有用 {{ feedbackStats.usefulPct }}% · 需改进 {{ feedbackStats.uselessPct }}%</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="chartFeedback" aria-label="专栏反馈有用与需改进比例图"></canvas>
+            </div>
+          </div>
+          <div class="panel panel-tight">
+            <div class="panel-hd">
+              <h3>修改建议</h3>
+              <span class="muted">从备注提炼 · 优先需改进</span>
+            </div>
+            <ul class="usage-top-list" v-if="feedbackSuggestions.length" style="max-height:260px;overflow:auto;padding:4px 8px 10px">
+              <li v-for="(s, i) in feedbackSuggestions" :key="'fb-s-' + i">
+                <span class="rank">{{ i + 1 }}</span>
+                <div class="who" style="min-width:0;flex:1">
+                  <strong style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.title }}</strong>
+                  <span style="display:block;white-space:normal;line-height:1.45">{{ s.tip }}</span>
+                </div>
+                <div class="tok">
+                  <el-tag size="small" :type="s.useful ? 'success' : 'warning'">{{ s.useful ? '有用侧' : '需改进' }}</el-tag>
+                </div>
+              </li>
+            </ul>
+            <p class="muted" v-else style="padding:12px 8px">暂无带「建议」的备注。</p>
+          </div>
+        </div>
+        <div class="panel">
+          <el-table class="adm-table" :data="feedback" v-loading="loading.feedback" stripe border empty-text="暂无反馈">
+            <el-table-column label="时间" width="180" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.ts || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="UID" width="80">
+              <template #default="{ row }">{{ row.user_id ?? '—' }}</template>
+            </el-table-column>
+            <el-table-column label="结果" width="88">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.useful ? 'success' : 'warning'">{{ row.useful ? '有用' : '需改进' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="问题" min-width="200" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.question || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="来源" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.source_path || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="备注 / 建议" min-width="220" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.note || '—' }}</template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </section>
+
+      <!-- 操作日志 -->
+      <section v-if="tab==='activity'">
+        <div class="page-head">
+          <h2>用户操作日志</h2>
+          <p>登录、对话、上传、社区与管理变更的可追溯记录（不含密码与正文）。</p>
+        </div>
+        <div class="panel">
+          <div class="toolbar">
+            <input class="adm-inp adm-inp-date" v-model="actFrom" placeholder="起始日 YYYY-MM-DD" title="起始日" aria-label="起始日" />
+            <input class="adm-inp adm-inp-date" v-model="actTo" placeholder="结束日 YYYY-MM-DD" title="结束日" aria-label="结束日" />
+            <select class="adm-inp" v-model="actType" title="操作类型" aria-label="操作类型" @change="loadActivity(1)">
+              <option value="">全部类型</option>
+              <option v-for="t in actTypes" :key="t.value" :value="t.value">{{ t.label }}</option>
+            </select>
+            <input class="adm-inp adm-inp-uid" v-model="actUserId" placeholder="UID" title="用户 UID" aria-label="用户 UID" @keyup.enter="loadActivity(1)" />
+            <el-button type="primary" @click="loadActivity(1)">查询</el-button>
+            <el-button @click="loadActivity(actPage)">刷新</el-button>
+            <span class="muted">共 {{ actTotal }} 条</span>
+          </div>
+          <el-table class="adm-table" :data="actItems" v-loading="loading.activity" stripe border empty-text="暂无操作记录">
+            <el-table-column label="时间" width="170">
+              <template #default="{ row }">{{ fmtTs(row.ts) }}</template>
+            </el-table-column>
+            <el-table-column label="UID" width="72">
+              <template #default="{ row }">{{ row.user_id ?? '—' }}</template>
+            </el-table-column>
+            <el-table-column label="用户" min-width="120" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.username || row.email || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="操作" width="130" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.event_label || row.event_type || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="状态" width="72">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.status === 'ok' ? 'success' : 'danger'">{{ row.status || '—' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="资源" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">{{ [row.resource_type, row.resource_id].filter(Boolean).join(' · ') || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="IP" width="120" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.ip || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="详情" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.meta || '—' }}</template>
+            </el-table-column>
+          </el-table>
+          <el-pagination
+            class="adm-pager"
+            background layout="total, prev, pager, next"
+            :total="actTotal" :page-size="actLimit" :current-page="actPage"
+            @current-change="loadActivity"
+          />
+        </div>
+      </section>
+
+      <!-- 安全 -->
+      <section v-if="tab==='security'">
+        <div class="page-head"><h2>登录安全</h2><p>账号失败锁定状态；可用完整邮箱解锁。</p></div>
+        <div class="panel">
+          <p class="muted muted-flush">阈值 {{ guard.threshold }} 次 · 锁定 {{ guard.lock_seconds }} 秒</p>
+          <div class="toolbar">
+            <input class="adm-inp adm-inp-email" v-model="unlockEmail" placeholder="完整邮箱以解锁" title="解锁邮箱" aria-label="解锁邮箱" />
+            <el-button type="primary" @click="doUnlock">解锁</el-button>
+            <el-button @click="loadGuard">刷新</el-button>
+          </div>
+          <el-table class="adm-table" :data="guard.accounts || []" v-loading="loading.guard" stripe border empty-text="当前无失败/锁定记录">
+            <el-table-column label="邮箱" min-width="180" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.email_masked || '—' }}</template>
+            </el-table-column>
+            <el-table-column label="失败次数" width="100">
+              <template #default="{ row }">{{ row.fail_count ?? 0 }}</template>
+            </el-table-column>
+            <el-table-column label="锁定" width="80">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.locked ? 'danger' : 'info'">{{ row.locked ? '是' : '否' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="解锁剩余(s)" width="120">
+              <template #default="{ row }">{{ row.unlock_in_s ?? '—' }}</template>
+            </el-table-column>
+            <el-table-column label="IP" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.ip || '—' }}</template>
+            </el-table-column>
+          </el-table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <el-dialog v-model="wikiFormOpen" :title="wikiForm.mode==='edit' ? '编辑专栏条目' : '添加专栏条目'" width="620px" destroy-on-close @closed="resetWikiForm">
+    <p class="muted">栏目：{{ wikiSection==='frontier' ? '动态前沿' : '项目跟踪' }}</p>
+    <p><label class="visually-hidden" for="wikiFormTitle">标题</label><input id="wikiFormTitle" class="adm-inp adm-inp-block" v-model="wikiForm.title" placeholder="标题" /></p>
+    <p><label class="visually-hidden" for="wikiFormCategory">分类</label><input id="wikiFormCategory" class="adm-inp adm-inp-block" v-model="wikiForm.category" placeholder="分类（可选；须为已有类别，空白则按内容自动归入）" /></p>
+    <template v-if="wikiForm.mode!=='edit'">
+      <p class="muted wiki-upload-hint">或上传文档（.md / .txt / .docx / .pdf，≤10MB）— 有文件时优先按文档入库</p>
+      <p>
+        <label class="visually-hidden" for="wikiFormFile">上传文档</label>
+        <input id="wikiFormFile" type="file" accept=".md,.txt,.docx,.pdf,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          title="上传文档" aria-label="上传文档" @change="onWikiFile" />
+        <span class="muted wiki-file-name" v-if="wikiForm.fileName">{{ wikiForm.fileName }}</span>
+      </p>
+    </template>
+    <p><label class="visually-hidden" for="wikiFormBody">正文</label><textarea id="wikiFormBody" class="adm-body" v-model="wikiForm.body" :placeholder="wikiForm.fileName ? '上传文档时可留空正文（将用文档内容）' : '正文 Markdown…'"></textarea></p>
+    <template #footer>
+      <el-button @click="wikiFormOpen=false">取消</el-button>
+      <el-button type="primary" :loading="loading.wikiSave" @click="saveWiki">{{ wikiForm.mode==='edit' ? '保存修改' : '保存' }}</el-button>
+    </template>
+  </el-dialog>
+
+  <el-drawer v-model="postDrawer" :title="'帖子 #' + (postDetail && postDetail.id)" size="480px" destroy-on-close>
+    <template v-if="postDetail">
+      <div class="drawer-meta">
+        <el-tag size="small">{{ postDetail.post_type === 'project' ? '项目' : '问题' }}</el-tag>
+        <el-tag size="small" :type="postDetail.hidden ? 'info' : 'success'">{{ postDetail.hidden ? '已隐藏' : '可见' }}</el-tag>
+        <el-tag size="small" type="danger" v-if="(postDetail.report_count||0)>0">举报 {{ postDetail.report_count }}</el-tag>
+        <span class="muted">{{ postDetail.author || postDetail.username }} · {{ fmtTs(postDetail.created_at) }}</span>
+      </div>
+      <h3 class="drawer-title">{{ postDetail.title || '（无标题）' }}</h3>
+      <div class="drawer-body">{{ postDetail.body || postDetail.content || '（无正文）' }}</div>
+      <div class="toolbar toolbar-spaced">
+        <el-button v-if="!postDetail.hidden" type="warning" @click="hidePost(postDetail.id)">隐藏</el-button>
+        <el-button v-else type="success" @click="unhidePost(postDetail.id)">恢复</el-button>
+        <el-button type="danger" plain @click="delPost(postDetail.id)">删除</el-button>
+        <a class="muted" :href="'/community'">打开社区前台</a>
+      </div>
+    </template>
+  </el-drawer>
+</div>
+
+<script>
+const { createApp, reactive, ref, nextTick, computed } = Vue;
+createApp({
+  setup() {
+    const tab = ref('overview');
+    const me = reactive({ email: '', is_admin: false });
+    const ov = reactive({});
+    const loading = reactive({
+      overview: false, users: false, usage: false, wiki: false, wikiSave: false,
+      posts: false, reports: false, feedback: false, guard: false, activity: false,
+    });
+    const wikiOv = reactive({
+      total_pages: 0, new_today: 0, new_7d: 0,
+      manual_total: 0, manual_code: 0, manual_frontier: 0, sections: [],
+    });
+    const charts = { tokens: null, wiki: null, source: null, tasks: null, feedback: null };
+    const wikiNewTop = computed(() => {
+      const rows = [];
+      for (const s of (wikiOv.sections || [])) {
+        const secName = s.name || s.id || '';
+        for (const c of (s.categories || [])) {
+          const n7 = Number(c.new_7d || 0);
+          if (n7 <= 0) continue;
+          rows.push({
+            id: c.id,
+            name: c.name || c.id,
+            section: secName,
+            sid: s.id,
+            new_7d: n7,
+            new_today: Number(c.new_today || 0),
+          });
+        }
+      }
+      rows.sort((a, b) => b.new_7d - a.new_7d || b.new_today - a.new_today);
+      return rows.slice(0, 8);
+    });
+    const authed = ref(false);
+    const blockedUser = ref('');
+    const loginEmail = ref('');
+    const loginPassword = ref('');
+    const loginErr = ref('');
+    const loginBusy = ref(false);
+
+    const users = ref([]);
+    const usersTotal = ref(0);
+    const userPage = ref(1);
+    const userLimit = 50;
+    const userQ = ref('');
+
+    const usageDaily = ref([]);
+    const usageByUser = ref([]);
+    const usageDay = ref('');
+    const usageToday = ref('');
+
+    const wikiSection = ref('overview');
+    const wikiItems = ref([]);
+    const wikiFormOpen = ref(false);
+    const wikiForm = reactive({
+      mode: 'create', path: '', title: '', body: '', category: '',
+      file: null, fileName: '',
+    });
+
+    const posts = ref([]);
+    const postsTotal = ref(0);
+    const postPage = ref(1);
+    const postLimit = 20;
+    const postQ = ref('');
+    const postStatus = ref('all');
+    const postType = ref('all');
+    const postReported = ref(false);
+    const reports = ref([]);
+    const postDrawer = ref(false);
+    const postDetail = ref(null);
+
+    const feedback = ref([]);
+    const feedbackStats = reactive({ total: 0, useful: 0, useless: 0, usefulPct: 0, uselessPct: 0 });
+    const feedbackSuggestions = ref([]);
+    const guard = reactive({ threshold: 5, lock_seconds: 900, accounts: [] });
+    const unlockEmail = ref('');
+    const actItems = ref([]);
+    const actTotal = ref(0);
+    const actPage = ref(1);
+    const actLimit = 50;
+    const actFrom = ref('');
+    const actTo = ref('');
+    const actType = ref('');
+    const actUserId = ref('');
+    const actTypes = ref([]);
+
+    async function api(url, opts) {
+      const r = await fetch(url, { credentials: 'include', ...(opts || {}) });
+      const j = await r.json().catch(() => ({}));
+      if (r.status === 401 || r.status === 403) {
+        authed.value = false;
+        if (r.status === 403) loginErr.value = j.error || '需要独立管理员账号';
+        throw new Error(r.status === 401 ? 'login' : 'forbidden');
+      }
+      if (!j.ok && j.error) ElementPlus.ElMessage.error(j.error);
+      return j;
+    }
+
+    function fmt(n) {
+      n = Number(n || 0);
+      if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+      if (n >= 1e3) return (n / 1e3).toFixed(1) + 'k';
+      return String(n);
+    }
+    function fmtBytes(n) {
+      n = Number(n || 0);
+      if (n >= 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + ' MB';
+      if (n >= 1024) return (n / 1024).toFixed(1) + ' KB';
+      return n + ' B';
+    }
+    function fmtTs(ts) {
+      if (!ts) return '—';
+      const d = new Date(Number(ts) < 1e12 ? Number(ts) * 1000 : Number(ts));
+      if (isNaN(d.getTime())) return String(ts);
+      return d.toLocaleString('zh-CN', { hour12: false });
+    }
+
+    async function boot() {
+      const r = await fetch('/api/auth/me', { credentials: 'include' });
+      const j = await r.json().catch(() => ({}));
+      const adminOn = !!(j.admin_logged_in || (j.admin && j.admin.logged_in));
+      const adminOk = !!(j.is_admin || (j.user && j.user.is_admin) || adminOn);
+      me.email = (j.admin_email || (j.admin && j.admin.email) || j.email || '');
+      me.is_admin = adminOk;
+      if (adminOk) {
+        authed.value = true;
+        blockedUser.value = '';
+        loadOverview();
+        return;
+      }
+      authed.value = false;
+      // 业务账号在线但不影响管理槽登录
+      blockedUser.value = j.logged_in ? (j.email || j.username || '业务账号') : '';
+    }
+
+    async function doAdminLogin() {
+      loginErr.value = '';
+      const email = (loginEmail.value || '').trim();
+      const password = loginPassword.value || '';
+      if (!email || !password) { loginErr.value = '请输入管理员邮箱和密码'; return; }
+      loginBusy.value = true;
+      try {
+        // scope=admin：只写管理槽，不顶掉前台业务用户
+        const r = await fetch('/api/auth/login', {
+          method: 'POST', credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password, scope: 'admin' }),
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok || !(j.ok || j.success)) { loginErr.value = j.error || '登录失败'; return; }
+        if (!(j.is_admin || j.admin_logged_in || j.redirect === '/admin')) {
+          loginErr.value = '该账号不是独立管理员';
+          await fetch('/api/auth/logout', {
+            method: 'POST', credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ scope: 'admin' }),
+          }).catch(() => {});
+          return;
+        }
+        me.email = j.email || email;
+        me.is_admin = true;
+        authed.value = true;
+        blockedUser.value = '';
+        loginPassword.value = '';
+        loadOverview();
+      } catch (e) {
+        loginErr.value = '网络错误：' + (e.message || e);
+      } finally {
+        loginBusy.value = false;
+      }
+    }
+
+    function go(name) {
+      if (tab.value === 'overview' && name !== 'overview') destroyCharts();
+      tab.value = name;
+      if (name === 'overview') loadOverview();
+      else if (name === 'users') loadUsers(1);
+      else if (name === 'usage') loadUsage();
+      else if (name === 'wiki') loadWiki();
+      else if (name === 'community') { loadPosts(1); loadReports(); }
+      else if (name === 'feedback') loadFeedback();
+      else if (name === 'activity') loadActivity(1);
+      else if (name === 'security') loadGuard();
+    }
+    function goCommunityReported() {
+      postReported.value = true;
+      postStatus.value = 'all';
+      go('community');
+    }
+    function wikiSectionHint(id) {
+      if (id === 'code') return ' · 人工 ' + (wikiOv.manual_code || 0);
+      if (id === 'frontier') return ' · 人工 ' + (wikiOv.manual_frontier || 0);
+      return '';
+    }
+    function wikiSectionStatus(s) {
+      const n = Number((s && s.pages) || 0);
+      if (n > 0) return '已就绪';
+      if (s && s.id === 'home') return '暂无本地稿';
+      return (s && s.exists) ? '目录空' : '未就绪';
+    }
+    function catBarPct(pages, total) {
+      const p = Number(pages || 0);
+      const t = Number(total || 0);
+      if (p <= 0) return '0%';
+      if (t <= 0) return '100%';
+      return Math.max(4, Math.min(100, Math.round((p / t) * 100))) + '%';
+    }
+    function destroyCharts() {
+      Object.keys(charts).forEach((k) => {
+        if (charts[k]) { try { charts[k].destroy(); } catch (_) {} charts[k] = null; }
+      });
+    }
+    function renderOverviewCharts() {
+      if (typeof Chart === 'undefined' || tab.value !== 'overview') return;
+      const teal = '#0a8f7a';
+      const tealSoft = 'rgba(10,143,122,0.18)';
+      const inkSoft = '#5a7080';
+      const daily = Array.isArray(ov.usage_daily) ? ov.usage_daily : [];
+      const elTok = document.getElementById('chartTokens');
+      if (elTok) {
+        if (charts.tokens) { try { charts.tokens.destroy(); } catch (_) {} }
+        charts.tokens = new Chart(elTok, {
+          type: 'line',
+          data: {
+            labels: daily.map((d) => String(d.day || '').slice(5)),
+            datasets: [{
+              label: 'Token',
+              data: daily.map((d) => Number(d.total_tokens || 0)),
+              borderColor: teal,
+              backgroundColor: tealSoft,
+              fill: true,
+              tension: 0.35,
+              pointRadius: 2.5,
+              pointHoverRadius: 4,
+            }],
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: inkSoft, maxRotation: 0 }, grid: { display: false } },
+              y: { ticks: { color: inkSoft, callback: (v) => fmt(v) }, grid: { color: 'rgba(18,32,41,0.06)' } },
+            },
+          },
+        });
+      }
+      const secs = Array.isArray(wikiOv.sections) ? wikiOv.sections : [];
+      const elWiki = document.getElementById('chartWiki');
+      if (elWiki) {
+        if (charts.wiki) { try { charts.wiki.destroy(); } catch (_) {} }
+        charts.wiki = new Chart(elWiki, {
+          type: 'doughnut',
+          data: {
+            labels: secs.map((s) => s.name || s.id),
+            datasets: [{
+              data: secs.map((s) => Number(s.pages || 0)),
+              backgroundColor: ['#0a8f7a', '#2a9d8f', '#457b9d', '#e9c46a', '#f4a261', '#a8dadc'],
+              borderWidth: 0,
+            }],
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'right', labels: { boxWidth: 12, color: inkSoft, font: { size: 12 } } },
+            },
+          },
+        });
+      }
+      const src = Array.isArray(ov.usage_by_source) ? ov.usage_by_source : [];
+      const elSrc = document.getElementById('chartSource');
+      if (elSrc) {
+        if (charts.source) { try { charts.source.destroy(); } catch (_) {} }
+        charts.source = new Chart(elSrc, {
+          type: 'bar',
+          data: {
+            labels: src.map((s) => String(s.source || '').slice(0, 16) || '—'),
+            datasets: [{
+              label: 'Token',
+              data: src.map((s) => Number(s.total_tokens || 0)),
+              backgroundColor: teal,
+              borderRadius: 6,
+              maxBarThickness: 28,
+            }],
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: inkSoft, callback: (v) => fmt(v) }, grid: { color: 'rgba(18,32,41,0.06)' } },
+              y: { ticks: { color: inkSoft }, grid: { display: false } },
+            },
+          },
+        });
+      }
+      const tasks = (ov.agent_task_types && Array.isArray(ov.agent_task_types.items))
+        ? ov.agent_task_types.items : [];
+      const elTasks = document.getElementById('chartTasks');
+      if (elTasks) {
+        if (charts.tasks) { try { charts.tasks.destroy(); } catch (_) {} }
+        const topTasks = tasks.slice(0, 20);
+        charts.tasks = new Chart(elTasks, {
+          type: 'bar',
+          data: {
+            labels: topTasks.map((t) => String(t.name || t.id || '—').slice(0, 14)),
+            datasets: [{
+              label: '次数',
+              data: topTasks.map((t) => Number(t.calls || 0)),
+              backgroundColor: teal,
+              borderRadius: 5,
+              maxBarThickness: 18,
+            }],
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: inkSoft, precision: 0 }, grid: { color: 'rgba(18,32,41,0.06)' } },
+              y: { ticks: { color: inkSoft, font: { size: 11 } }, grid: { display: false } },
+            },
+          },
+        });
+      }
+    }
+    async function goWikiSection(id) {
+      const sid = (id || '').toString();
+      if (sid === 'code' || sid === 'frontier') wikiSection.value = sid;
+      else wikiSection.value = 'overview';
+      tab.value = 'wiki';
+      await loadWiki();
+    }
+
+    async function loadWikiOv() {
+      try {
+        const j = await api('/api/admin/wiki/overview');
+        if (j && j.ok) Object.assign(wikiOv, j);
+      } catch (_) { /* ignore */ }
+    }
+    async function loadOverview() {
+      loading.overview = true;
+      try {
+        Object.assign(ov, await api('/api/admin/overview'));
+        await loadWikiOv();
+        await nextTick();
+        renderOverviewCharts();
+      } finally { loading.overview = false; }
+    }
+    async function loadUsers(page) {
+      userPage.value = page || 1;
+      loading.users = true;
+      try {
+        const j = await api('/api/admin/users?q=' + encodeURIComponent(userQ.value) + '&page=' + userPage.value + '&limit=' + userLimit);
+        users.value = j.items || [];
+        usersTotal.value = j.total || 0;
+      } finally { loading.users = false; }
+    }
+    async function loadUsage() {
+      loading.usage = true;
+      try {
+        const j = await api('/api/admin/usage/daily?limit=60');
+        usageDaily.value = j.items || [];
+        if (j.today) usageToday.value = j.today;
+        if (!usageDay.value) {
+          usageDay.value = (usageDaily.value[0] && usageDaily.value[0].day) || usageToday.value || '';
+        }
+        await loadUsageByUser();
+      } finally { loading.usage = false; }
+    }
+    async function loadUsageByUser() {
+      const j = await api('/api/admin/usage/by-user?day=' + encodeURIComponent(usageDay.value || ''));
+      usageByUser.value = j.items || [];
+      if (j.day) usageDay.value = j.day;
+    }
+    async function setWikiSection(name) {
+      wikiSection.value = name || 'overview';
+      await loadWiki();
+    }
+    async function loadWiki() {
+      loading.wiki = true;
+      try {
+        if (wikiSection.value === 'overview') {
+          await loadWikiOv();
+          wikiItems.value = [];
+          return;
+        }
+        const j = await api('/api/admin/wiki/entries?section=' + wikiSection.value);
+        wikiItems.value = j.items || [];
+        await loadWikiOv();
+      } finally { loading.wiki = false; }
+    }
+    function resetWikiForm() {
+      wikiForm.mode = 'create';
+      wikiForm.path = '';
+      wikiForm.title = '';
+      wikiForm.body = '';
+      wikiForm.category = '';
+      wikiForm.file = null;
+      wikiForm.fileName = '';
+    }
+    function openWikiCreate() {
+      if (wikiSection.value === 'overview') wikiSection.value = 'code';
+      resetWikiForm();
+      wikiFormOpen.value = true;
+    }
+    async function openWikiEdit(row) {
+      if (!row || !row.path) return;
+      loading.wikiSave = true;
+      try {
+        const j = await api('/api/admin/wiki/entry?path=' + encodeURIComponent(row.path));
+        if (!j.ok) return;
+        wikiForm.mode = 'edit';
+        wikiForm.path = j.path || row.path;
+        wikiForm.title = j.title || '';
+        wikiForm.body = j.body || '';
+        wikiForm.category = j.category || '';
+        wikiForm.file = null;
+        wikiForm.fileName = '';
+        wikiFormOpen.value = true;
+      } finally { loading.wikiSave = false; }
+    }
+    function onWikiFile(ev) {
+      const f = ev && ev.target && ev.target.files && ev.target.files[0];
+      wikiForm.file = f || null;
+      wikiForm.fileName = f ? f.name : '';
+      if (f && !wikiForm.title) {
+        wikiForm.title = String(f.name).replace(/\.[^.]+$/, '');
+      }
+    }
+    async function saveWiki() {
+      loading.wikiSave = true;
+      try {
+        let j;
+        if (wikiForm.mode === 'edit') {
+          j = await api('/api/admin/wiki/entries', {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              path: wikiForm.path,
+              title: wikiForm.title,
+              body: wikiForm.body,
+              category: wikiForm.category,
+            }),
+          });
+          if (j.ok) {
+            ElementPlus.ElMessage.success('已保存');
+            wikiFormOpen.value = false;
+            resetWikiForm();
+            loadWiki();
+          }
+          return;
+        }
+        if (wikiForm.file) {
+          const fd = new FormData();
+          fd.append('file', wikiForm.file);
+          fd.append('section', wikiSection.value);
+          fd.append('title', wikiForm.title || '');
+          fd.append('category', wikiForm.category || '');
+          j = await api('/api/admin/wiki/upload', { method: 'POST', body: fd });
+        } else {
+          j = await api('/api/admin/wiki/entries', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              section: wikiSection.value,
+              title: wikiForm.title,
+              body: wikiForm.body,
+              category: wikiForm.category,
+            }),
+          });
+        }
+        if (j.ok) {
+          ElementPlus.ElMessage.success('已添加');
+          wikiFormOpen.value = false;
+          resetWikiForm();
+          loadWiki();
+        }
+      } finally { loading.wikiSave = false; }
+    }
+    async function delWiki(path) {
+      await ElementPlus.ElMessageBox.confirm('确认删除该人工条目？', '删除', { type: 'warning' });
+      const j = await api('/api/admin/wiki/entries', {
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path }),
+      });
+      if (j.ok) { ElementPlus.ElMessage.success('已删除'); loadWiki(); }
+    }
+    function openWiki(path) {
+      location.assign(
+        '/ai-wiki?section=' + encodeURIComponent(wikiSection.value) + '&path=' + encodeURIComponent(path)
+      );
+    }
+
+    async function loadPosts(page) {
+      postPage.value = page || 1;
+      loading.posts = true;
+      try {
+        const qs = new URLSearchParams({
+          q: postQ.value || '',
+          page: String(postPage.value),
+          limit: String(postLimit),
+          status: postStatus.value || 'all',
+          type: postType.value || 'all',
+          reported: postReported.value ? '1' : '0',
+        });
+        const j = await api('/api/admin/community/posts?' + qs.toString());
+        posts.value = j.items || [];
+        postsTotal.value = j.total || 0;
+      } finally { loading.posts = false; }
+    }
+    async function loadReports() {
+      loading.reports = true;
+      try {
+        const j = await api('/api/admin/community/reports?limit=100');
+        reports.value = j.items || [];
+      } finally { loading.reports = false; }
+    }
+    function openPostDrawer(row) {
+      if (!row || !row.id) return;
+      postDetail.value = row;
+      postDrawer.value = true;
+    }
+    async function hidePost(id) {
+      const j = await api('/api/admin/community/posts/' + id + '/hide', { method: 'POST' });
+      if (j.ok) {
+        ElementPlus.ElMessage.success('已隐藏');
+        await loadPosts(postPage.value);
+        await loadReports();
+        if (postDetail.value && postDetail.value.id === id) postDetail.value.hidden = true;
+        loadOverview();
+      }
+    }
+    async function unhidePost(id) {
+      const j = await api('/api/admin/community/posts/' + id + '/unhide', { method: 'POST' });
+      if (j.ok) {
+        ElementPlus.ElMessage.success('已恢复');
+        await loadPosts(postPage.value);
+        await loadReports();
+        if (postDetail.value && postDetail.value.id === id) postDetail.value.hidden = false;
+        loadOverview();
+      }
+    }
+    async function delPost(id) {
+      await ElementPlus.ElMessageBox.confirm('确认永久删除帖子 #' + id + '？此操作不可恢复。', '删除', { type: 'warning' });
+      const j = await api('/api/admin/community/posts/' + id, { method: 'DELETE' });
+      if (j.ok) {
+        ElementPlus.ElMessage.success('已删除');
+        postDrawer.value = false;
+        await loadPosts(postPage.value);
+        await loadReports();
+        loadOverview();
+      }
+    }
+    function extractFeedbackTip(note) {
+      const t = String(note || '').trim();
+      if (!t) return '';
+      const m = t.match(/(?:小)?建议[:：]?\s*(.+)$/);
+      if (m && m[1]) return m[1].trim();
+      if (/建议|可考虑|希望|不妨/.test(t)) return t;
+      return '';
+    }
+    function feedbackPriorityScore(row) {
+      const blob = String((row && row.question) || '') + ' ' + String((row && row.note) || '') + ' ' + String((row && row.source_path) || '');
+      let score = 0;
+      if (/手机|竖屏|移动端/.test(blob)) score += 100;
+      if (/表情|表情包/.test(blob)) score += 90;
+      if (/额度|配额|quota/i.test(blob)) score += 80;
+      if (!row.useful) score += 20;
+      return score;
+    }
+    function buildFeedbackInsights(items) {
+      const list = Array.isArray(items) ? items : [];
+      const useful = list.filter((x) => !!x.useful).length;
+      const useless = list.length - useful;
+      const total = list.length;
+      feedbackStats.total = total;
+      feedbackStats.useful = useful;
+      feedbackStats.useless = useless;
+      feedbackStats.usefulPct = total ? Math.round((1000 * useful) / total) / 10 : 0;
+      feedbackStats.uselessPct = total ? Math.round((1000 * useless) / total) / 10 : 0;
+      const tips = [];
+      const seen = new Set();
+      const ordered = list.slice().sort((a, b) => feedbackPriorityScore(b) - feedbackPriorityScore(a));
+      for (const row of ordered) {
+        const tip = extractFeedbackTip(row.note);
+        if (!tip) continue;
+        const key = tip.slice(0, 48);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        tips.push({
+          title: String(row.question || row.source_path || '反馈').slice(0, 42),
+          tip,
+          useful: !!row.useful,
+          source_path: row.source_path || '',
+        });
+        if (tips.length >= 12) break;
+      }
+      feedbackSuggestions.value = tips;
+    }
+    function renderFeedbackChart() {
+      const el = document.getElementById('chartFeedback');
+      if (!el || typeof Chart === 'undefined') return;
+      if (charts.feedback) { try { charts.feedback.destroy(); } catch (_) {} charts.feedback = null; }
+      const useful = Number(feedbackStats.useful || 0);
+      const useless = Number(feedbackStats.useless || 0);
+      if (useful + useless <= 0) return;
+      const inkSoftFb = '#5a7080';
+      charts.feedback = new Chart(el, {
+        type: 'doughnut',
+        data: {
+          labels: [
+            '有用 ' + feedbackStats.usefulPct + '%',
+            '需改进 ' + feedbackStats.uselessPct + '%',
+          ],
+          datasets: [{
+            data: [useful, useless],
+            backgroundColor: ['#0a8f7a', '#d4a017'],
+            borderWidth: 0,
+            hoverOffset: 4,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '58%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: inkSoftFb, boxWidth: 12, padding: 14 },
+            },
+            tooltip: {
+              callbacks: {
+                label(ctx) {
+                  const v = Number(ctx.raw || 0);
+                  const sum = useful + useless;
+                  const pct = sum ? Math.round((1000 * v) / sum) / 10 : 0;
+                  return ' ' + ctx.label + ' · ' + v + ' 条（' + pct + '%）';
+                },
+              },
+            },
+          },
+        },
+      });
+    }
+    async function loadFeedback() {
+      loading.feedback = true;
+      try {
+        const j = await api('/api/admin/feedback?limit=500');
+        feedback.value = j.items || [];
+        buildFeedbackInsights(feedback.value);
+        await nextTick();
+        renderFeedbackChart();
+      } finally { loading.feedback = false; }
+    }
+    async function loadActivity(page) {
+      actPage.value = page || 1;
+      loading.activity = true;
+      try {
+        const qs = new URLSearchParams({
+          from: actFrom.value || '',
+          to: actTo.value || '',
+          type: actType.value || '',
+          user_id: (actUserId.value || '').trim(),
+          page: String(actPage.value),
+          limit: String(actLimit),
+        });
+        const j = await api('/api/admin/activity/events?' + qs.toString());
+        if (!j || j.ok === false) {
+          actItems.value = [];
+          actTotal.value = 0;
+          if (j && j.error) ElementPlus.ElMessage.error(j.error);
+          return;
+        }
+        actItems.value = Array.isArray(j.items) ? j.items : [];
+        actTotal.value = Number(j.total || 0);
+        if (Array.isArray(j.event_types) && j.event_types.length) actTypes.value = j.event_types;
+      } catch (e) {
+        actItems.value = [];
+        actTotal.value = 0;
+        if (String(e && e.message) !== 'login' && String(e && e.message) !== 'forbidden') {
+          ElementPlus.ElMessage.error('加载操作日志失败');
+        }
+      } finally { loading.activity = false; }
+    }
+    async function loadGuard() {
+      loading.guard = true;
+      try { Object.assign(guard, await api('/api/admin/login-guard')); }
+      finally { loading.guard = false; }
+    }
+    async function doUnlock() {
+      const j = await api('/api/admin/login-guard/unlock', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: unlockEmail.value }),
+      });
+      if (j.ok) {
+        ElementPlus.ElMessage.success(j.unlocked ? '已解锁' : '无锁定记录');
+        loadGuard();
+      }
+    }
+
+    boot();
+
+    return {
+      tab, me, ov, wikiOv, wikiNewTop, loading, authed, blockedUser, loginEmail, loginPassword, loginErr, loginBusy,
+      users, usersTotal, userPage, userLimit, userQ,
+      usageDaily, usageByUser, usageDay, usageToday,
+      wikiSection, wikiItems, wikiFormOpen, wikiForm,
+      posts, postsTotal, postPage, postLimit, postQ, postStatus, postType, postReported, reports,
+      postDrawer, postDetail,
+      feedback, feedbackStats, feedbackSuggestions, guard, unlockEmail,
+      actItems, actTotal, actPage, actLimit, actFrom, actTo, actType, actUserId, actTypes,
+      fmt, fmtBytes, fmtTs, doAdminLogin, go, goCommunityReported, goWikiSection, wikiSectionHint, wikiSectionStatus, catBarPct,
+      loadOverview, loadWikiOv, loadUsers, loadUsage, loadUsageByUser,
+      setWikiSection, loadWiki, openWikiCreate, openWikiEdit, onWikiFile, resetWikiForm, saveWiki, delWiki, openWiki,
+      loadPosts, loadReports, openPostDrawer, hidePost, unhidePost, delPost,
+      loadFeedback, loadActivity, loadGuard, doUnlock,
+    };
+  },
+}).use(ElementPlus).mount('#app');
+</script>
+</body>
+</html>

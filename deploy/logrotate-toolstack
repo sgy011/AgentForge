@@ -1,0 +1,22 @@
+# ToolStack 日志轮转（阶段 1 · P1-8 日志无轮转）
+# 安装：cp deploy/logrotate-toolstack /etc/logrotate.d/toolstack && chmod 644 /etc/logrotate.d/toolstack
+# 自测：logrotate -d /etc/logrotate.d/toolstack      # 干跑，只看不删
+#       logrotate -f /etc/logrotate.d/toolstack      # 强制执行一次
+#
+# copytruncate 的必要性：uvicorn 进程不会重开日志文件句柄，
+# 若用默认的 create 模式，日志会继续写进已改名的旧文件，新文件永远为空。
+
+/opt/toolstack/logs/*.log
+{
+    daily
+    rotate 14
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    dateext
+    dateformat -%Y%m%d
+    su root root
+    create 0640 root root
+}
