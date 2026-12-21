@@ -18,7 +18,7 @@
 | 创作空间 | 工作区读写 / 运行：`list_workspace_files`、`write_workspace_file`、`run_workspace_command` 等 |
 
 账号使用本机 SQLite（`workspace/auth.db`，与原站分离）；登录页可直接注册。  
-演示账号密码请在本地 `.env` 配置（见 `.env.example` 中 `SEED_USER_*`）；**勿把真实密钥提交到仓库**。
+演示账号密码请在本地 `.env` 配置（见 `.env.example` 中 `SEED_USER_*`）；
 
 ## 知识库 Wiki
 
@@ -41,7 +41,7 @@
 
 架构说明见 [`docs/ai-curriculum-kb.md`](./docs/ai-curriculum-kb.md)。
 
-**问答方式**：对话中直接提问；系统用 `hybrid_local`（分块 + 命中摘录 + BM25/结构 RRF + 弱相关过滤）检索片段后作答，默认**不调用云端嵌入 API**。
+**问答方式**：对话中直接提问；系统用 `hybrid_local`（分块 + 命中摘录 + BM25/结构 RRF + 弱相关过滤）检索片段后作答。
 
 **自我迭代闭环**：
 
